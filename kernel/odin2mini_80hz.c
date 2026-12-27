@@ -3,9 +3,10 @@
  * AYN Odin 2 Mini: 80 Hz panel mode, for evenly paced 40 fps. Unofficial.
  *
  * The DSI link cannot carry 80 Hz in RGB888 (1055 Mbps/lane; the limit is between 950 and 1003). So:
- *   80 Hz mode (pixel clock >= 170 MHz): RGB565 link, 6-bit dither, mini-LED local dimming off
+ *   80 Hz mode (pixel clock >= 170 MHz): packed RGB666 link, 6-bit dither, mini-LED local dimming off
  *   every other mode:                    RGB888 link, stock dither, local dimming on (stock)
- * The backlight FPGA misreads RGB565, which is why local dimming has to be off in that mode.
+ * Packed RGB666 needs 791 Mbps/lane, the same as stock 60 Hz. The panel datasheet does not list it, but it works.
+ * The backlight FPGA misreads it (and RGB565), which is why local dimming has to be off in that mode.
  * The only backlight register written is 0x0500 (miniled_enable in AYN's driver), 0x0000 or 0x8000.
  */
 #include <linux/module.h>
@@ -143,15 +144,15 @@ static int mode_pre(struct kprobe *p, struct pt_regs *regs)
 	if (!m || !is_panel(host))
 		return 0;
 	if (*(u32 *)(host + OFF_LANES) != 4 ||
-	    (*format != MIPI_DSI_FMT_RGB888 && *format != MIPI_DSI_FMT_RGB565)) {
+	    (*format != MIPI_DSI_FMT_RGB888 && *format != MIPI_DSI_FMT_RGB666_PACKED)) {
 		pr_err_ratelimited("odin2mini_80hz: unexpected host contents, not touched\n");
 		return 0;
 	}
 	on = m->clock >= LIMIT_KHZ;
-	*format = on ? MIPI_DSI_FMT_RGB565 : MIPI_DSI_FMT_RGB888;
+	*format = on ? MIPI_DSI_FMT_RGB666_PACKED : MIPI_DSI_FMT_RGB888;
 	panel_host = host;
 	WRITE_ONCE(limited_colour, on);
-	pr_info("odin2mini_80hz: %s, clock %d kHz\n", on ? "RGB565" : "RGB888", m->clock);
+	pr_info("odin2mini_80hz: %s, clock %d kHz\n", on ? "RGB666 packed" : "RGB888", m->clock);
 	if (on)
 		set_zones_soon();
 	return 0;

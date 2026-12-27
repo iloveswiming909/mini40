@@ -4,7 +4,7 @@
 Use at your own risk. Neither AYN nor Armada has approved this.
 
 ## Short answer
-- **Sudden damage: unlikely.** No voltage or LED current setting is raised, and the data link runs slower than stock.
+- **Sudden damage: unlikely.** No voltage or LED current setting is raised, and the data link runs at the stock speed.
 - **Shorter life: cannot be ruled out, probably small.** The panel scans 33% more often than it was sold for, and the backlight
   cannot darken zones. I found no published lifespan data for this.
 - **Power: about a third more** with a dark picture at full brightness, **no measurable difference** at low brightness. One test of each.
@@ -12,7 +12,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 ## What changes at 40 fps
 | | Stock 60 Hz | 40 fps mode | Compared with stock |
 |---|---|---|---|
-| Data link per lane | 791 Mbps | 704 Mbps | 11% lower |
+| Data link per lane | 791 Mbps | 791 Mbps | same |
 | Pixel clock | 131.9 MHz | 175.9 MHz | 33% higher |
 | Time per line | 8.52 us | 6.39 us | 25% shorter |
 | Panel refreshes per second | 60 | 80 | 33% higher |
@@ -25,7 +25,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 ## Risks, part by part
 | Part | Risk | Why |
 |---|---|---|
-| Panel chip and data link | Low | Link speed is below stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. |
+| Panel chip and data link | Low | Link speed is the same as stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. The 18-bit color format is not in the datasheet, but only changes how the picture data is packed. |
 | LCD glass | Low, uncertain | Pixels get 25% less time to change. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
 | Panel heat | Low, uncertain | More switching makes more heat, and so does the backlight staying fully lit in dark scenes. There is no panel temperature sensor to read, so this is not measured. |
 | LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looked dimmer with zone dimming off, which argues against extra current, but the current was not measured. |

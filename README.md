@@ -16,32 +16,28 @@ The frame limit slider offers **12, 15, 20, 30, 40 and 60**. 40 is shown as **40
 | | 40 | Everything else |
 |---|---|---|
 | Screen | 80 Hz | 60 Hz (stock) |
-| Color | 16-bit (RGB565) with hardware dithering | 24-bit (stock) |
+| Color | 18-bit (packed RGB666) with hardware dithering | 24-bit (stock) |
 | Mini-LED zone dimming | off | on (stock) |
 
 It switches by itself when you change the limit or move between games. Steam remembers the limit per game.
 
 ## Why the color is limited
 The link to the screen cannot carry 80 Hz in full color. In testing the screen could support up to about 950 Mbps per lane, with it black screening at 1003. 80 Hz in 24-bit
-needs 1055 Mbps. With 16-bit color it needs only 704 Mbps, which is less than stock.
+needs 1055 Mbps. With packed 18-bit color it needs only 791 Mbps, the same as the stock 60 Hz picture.
 
 Two things follow from that:
-- **Dithering.** The display hardware mixes neighboring pixels to hide color steps. It works down to 6 bits per color, but red and blue
-  only have 5 in this mode, so some faint banding can remain.
-- **No zone dimming.** The backlight chip seems to misread 16-bit color and darkens the wrong areas, so zone dimming is off at 40. Dark
-  scenes have less contrast as a result.
+- **Dithering.** 18-bit has 64 steps each of red, green and blue instead of 256. The display hardware mixes neighboring pixels to hide the
+  steps, but some faint banding can remain.
+- **No zone dimming.** The backlight chip seems to misread anything but 24-bit color and darkens the wrong areas, so zone dimming is off at
+  40. Dark scenes have less contrast as a result.
 
-Two ways around this that do not help:
-- **18-bit color.** The [datasheet](https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf) (figure 44) lists 16-bit, 24-bit, and an
-  18-bit format that is padded to 24 bits, so it saves nothing. The smaller packed 18-bit format is not listed, and the text says unlisted
-  formats are ignored. This has not been tried on the device. Zone dimming would probably still be misread.
-- **Making 16-bit data look like 24-bit.** A line needs 3240 bytes in 24-bit and has 2160 in 16-bit, so a third is missing however it is
-  arranged. Filling it up needs the same data rate as full color.
+The [datasheet](https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf) (figure 44) does not list packed 18-bit color, but the screen
+on the test device shows it correctly. Versions before 1.2.1 used 16-bit color, which has half as many steps of red and blue.
 
 ### Comparison
 These are **simulations** made on a computer, not photos of the screen. Open them at full size, because shrinking hides the dithering.
 
-| | Normal | 16-bit with hardware dithering |
+| | Normal | 18-bit with hardware dithering |
 |---|---|---|
 | Dark | ![Dark gradient, normal](images/dark-normal.png) | ![Dark gradient, dithered](images/dark-dithered.png) |
 | Sky | ![Sky gradient, normal](images/sky-normal.png) | ![Sky gradient, dithered](images/sky-dithered.png) |
@@ -91,7 +87,7 @@ in a row end in a crash.
 ## How it works
 | Part | What it does |
 |---|---|
-| [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects RGB565, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
+| [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects packed RGB666, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
 | [`system/`](system) | Startup service. Checks the system, then loads the module before Game Mode starts. |
 | [`session/`](session) | gamescope profile and settings that offer 80 Hz, only while the module is loaded. |
 | [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. Checks for updates. |

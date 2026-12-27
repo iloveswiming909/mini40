@@ -1,5 +1,5 @@
 -- mini40: AYN Odin 2 Mini LCD, ArmadaOS Game Mode: 60 Hz, plus 80 Hz for evenly paced 40 fps.
--- 80 Hz needs the odin2mini_80hz kernel module (16-bit colour). Without it, only stock 60 Hz is offered.
+-- 80 Hz needs the odin2mini_80hz kernel module (18-bit colour). Without it, only stock 60 Hz is offered.
 -- ODIN2MINI_80HZ is set by the mini40 block in ~/.config/gamescope-session-plus/sessions.d/steam when the module is loaded.
 local ready = os.getenv("ODIN2MINI_80HZ") == "1"
 
