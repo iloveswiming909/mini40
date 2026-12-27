@@ -26,7 +26,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 | Part | Risk | Why |
 |---|---|---|
 | Panel chip and data link | Low | Link speed is below stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. |
-| LCD glass | Low, uncertain | Pixels get 25% less time to charge. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
+| LCD glass | Low, uncertain | Pixels get 25% less time to change. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
 | Panel heat | Low, uncertain | More switching makes more heat, and so does the backlight staying fully lit in dark scenes. There is no panel temperature sensor to read, so this is not measured. |
 | LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looked dimmer with zone dimming off, which argues against extra current, but the current was not measured. |
 | Backlight chip (FPGA) | Low, uncertain | It receives picture data it seems to misread. Its make and limits are unknown. |
@@ -70,8 +70,3 @@ mini40 somewhere else). It takes about 5 minutes and tells you when to switch li
 
 ## Sources
 - XM91080 datasheet: https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf
-- Warnings about extra heat and power: https://digitaltrends.com/computing/how-to-overclock-your-monitor and
-  https://www.howtogeek.com/854955/you-can-overclock-your-monitor-but-should-you/
-- Forum users reporting no screens lost this way (anecdote):
-  https://forums.tomshardware.com/threads/has-anyone-damaged-a-monitor-by-overclocking.2659648
-- LED ageing: https://www.icao.int/SAM/Documents/2012/VISUALAIDS.11/OSRAM%20lifetime_white_leds_aug16_r1.pdf
