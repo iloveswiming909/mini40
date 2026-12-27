@@ -38,15 +38,11 @@ These are **simulations** made on a computer, not photos of the screen. Open the
 |---|---|---|
 | Dark | ![Dark gradient, normal](images/dark-normal.png) | ![Dark gradient, dithered](images/dark-dithered.png) |
 | Sky | ![Sky gradient, normal](images/sky-normal.png) | ![Sky gradient, dithered](images/sky-dithered.png) |
+| Control | ![Control, normal](images/control-normal.jpg) | ![Control, dithered](images/control-dithered.png) |
 
-Control, captured on the device in each mode:
-
-| Limit 60 (60 Hz) | Limit 40 (80 Hz) |
-|---|---|
-| ![Control at 60](images/control-60fps.jpg) | ![Control at 40](images/control-40fps.jpg) |
-
-Screenshots are saved before the picture is reduced for the screen, so **both contain full color** and cannot show the difference. In
-use, no color difference was noticed on the test device.
+The Control picture is a real screenshot, with the color reduction added afterwards. **Real screenshots cannot show the difference**, even
+at 40, because they are saved in full color before the picture is reduced for the screen. In use, no color difference was noticed on the
+test device.
 
 ## Install
 You need an Odin 2 Mini running Armada, at least 30% battery, and [Decky Loader](https://decky.xyz) for the slider changes.
