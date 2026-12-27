@@ -59,8 +59,3 @@ you when to switch limits.
 
 ## Sources
 - XM91080 datasheet: https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf
-- Warnings about extra heat and power: https://digitaltrends.com/computing/how-to-overclock-your-monitor and
-  https://www.howtogeek.com/854955/you-can-overclock-your-monitor-but-should-you/
-- Forum users reporting no screens lost this way (anecdote):
-  https://forums.tomshardware.com/threads/has-anyone-damaged-a-monitor-by-overclocking.2659648
-- LED ageing: https://www.icao.int/SAM/Documents/2012/VISUALAIDS.11/OSRAM%20lifetime_white_leds_aug16_r1.pdf
