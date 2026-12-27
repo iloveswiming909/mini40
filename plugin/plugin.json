@@ -1,0 +1,2 @@
+{ "name": "Mini40", "author": "iloveswiming909", "flags": [], "api_version": 1,
+  "publish": { "tags": ["display"], "description": "Odin 2 Mini: frame limits 12, 15, 20, 30, 40 and 60, with 40 marked as Limited Color.", "image": "" } }

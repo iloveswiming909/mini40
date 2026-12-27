@@ -1,0 +1,13 @@
+[Unit]
+Description=mini40: 80 Hz mode for 40 fps on the AYN Odin 2 Mini
+Before=display-manager.service sddm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/bash /etc/odin2mini-80hz/load.sh start
+ExecStop=/usr/bin/bash /etc/odin2mini-80hz/load.sh confirm
+TimeoutStartSec=40
+
+[Install]
+WantedBy=multi-user.target

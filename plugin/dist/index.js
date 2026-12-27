@@ -1,0 +1,103 @@
+// mini40: makes Steam's frame limit slider offer 12, 15, 20, 30, 40 and 60 only, and labels 40.
+// It does nothing unless the built-in screen offers 80 Hz, which means the mini40 kernel module is running.
+const FPS = [12, 15, 20, 30, 40, 60];
+const LABEL_40 = "40FPS Limited Color";
+const SETTING = "gamescope_app_target_framerate";
+const SETTING_FIELD = 21002; // Steam's number for that setting
+const STATE_KEY = ["GamescopeService", "State"];
+
+let active = false; // true while the 80 Hz mode is on offer
+let stopped = false; // set when the plugin is removed: Steam's data then passes through untouched
+let timer;
+
+const log = (...a) => console.log("[mini40]", ...a);
+
+// ---- 1. The lock. Every Steam slider reads its choices from this one state object, so 80 is removed here. ----
+function lock(state) {
+    const d = state?.active_display_info;
+    if (stopped || !d) return state;
+    if (d.is_external || !d.supported_refresh_rates?.includes(80)) {
+        // Already locked data has no 80 in it. Only a different screen or a missing module turns this off.
+        if (d.is_external || d.mini40 !== true) active = false;
+        return state;
+    }
+    active = true;
+    return { ...state, active_display_info: { ...d, supported_refresh_rates: [60], supported_frame_rates: FPS, mini40: true } };
+}
+
+// Steam's data library calls this with every new result, before anything is drawn.
+function share(previous, next) {
+    const locked = lock(next);
+    try { return JSON.stringify(previous) === JSON.stringify(locked) ? previous : locked; } catch { return locked; }
+}
+
+// ---- 2. The label, and a fix for a choice that Steam forgets to save. ----
+function varint(n) { const b = []; while (n > 127) { b.push((n & 127) | 128); n >>>= 7; } b.push(n); return b; }
+const encode = (fps) => btoa(String.fromCharCode(...varint(SETTING_FIELD << 3), ...varint(fps)));
+const current = () => window.settingsStore?.clientSettings?.[SETTING];
+
+// Steam's slider keeps its last value when you switch games. Choosing that same value in the next game is then
+// never saved, and the slider jumps back. If the choice has not been saved after a moment, save it.
+function onChange(fps) {
+    clearTimeout(timer);
+    const before = current(), app = window.Router?.MainRunningApp?.appid;
+    timer = setTimeout(() => {
+        if (!active || !FPS.includes(fps) || current() === fps || current() !== before || window.Router?.MainRunningApp?.appid !== app) return;
+        log(`saving ${fps}, Steam had kept ${before}`);
+        SteamClient.Settings.SetSetting(encode(fps));
+    }, 900);
+}
+
+function adjust(props) {
+    if (!active || !props || props.setting !== SETTING || !props.renderValue) return props;
+    const steamLabel = props.renderValue, steamChange = props.onChange;
+    return { ...props,
+             renderValue: (v) => v === 40 ? LABEL_40 : steamLabel(v),
+             onChange: (v, ...rest) => { onChange(v); steamChange?.(v, ...rest); } };
+}
+
+// Other code sometimes puts Steam's original function back, which would drop our label. Using a getter and setter
+// keeps us in place whatever is written there. The `inside` flag stops two wrappers from calling each other forever.
+function patchJsx() {
+    const base = SP_JSX.jsx;
+    let next = base, inside = false;
+    const ours = function (type, props, ...rest) {
+        if (inside) return base.call(this, type, props, ...rest);
+        inside = true;
+        try { return next.call(this, type, adjust(props), ...rest); } finally { inside = false; }
+    };
+    Object.defineProperty(SP_JSX, "jsx", {
+        configurable: true, enumerable: true, get: () => ours,
+        set: (f) => { next = f === ours ? base : f; log("another plugin changed SP_JSX.jsx, label kept"); },
+    });
+    return () => Object.defineProperty(SP_JSX, "jsx", { configurable: true, enumerable: true, writable: true, value: next });
+}
+
+function index() {
+    stopped = false;
+    const undoJsx = patchJsx();
+    const client = DFL.findModuleExport((e) => e?.getQueryCache && e?.setQueryDefaults);
+    const relock = () => { const s = client.getQueryData(STATE_KEY); if (s && lock(s) !== s) client.setQueryData(STATE_KEY, lock(s)); };
+    let stop = () => {};
+    if (client) {
+        client.setQueryDefaults(STATE_KEY, { structuralSharing: share });
+        relock();
+        // Safety net, in case Steam ever stores a result without going through share().
+        stop = client.getQueryCache().subscribe((e) => { if (e.query?.queryKey?.[1] === STATE_KEY[1] && e.type === "updated") relock(); });
+        log("loaded,", active ? "80 Hz mode available, slider locked" : "80 Hz mode not available, nothing changed");
+    } else log("ERROR: Steam's display data was not found, so 80 cannot be hidden. Steam has probably changed.");
+    const h = SP_JSX.jsx;
+    return {
+        name: "Mini40",
+        titleView: h("div", { className: DFL.staticClasses.Title, children: "Mini40" }),
+        content: h("div", { style: { padding: "0 16px" },
+            children: "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen." }),
+        icon: h("span", { children: "40" }),
+        onDismount: () => {
+            stopped = true; active = false; clearTimeout(timer); stop(); undoJsx();
+            client?.setQueryDefaults(STATE_KEY, {});
+            client?.invalidateQueries({ queryKey: STATE_KEY });
+        },
+    };
+}
+export { index as default, lock, adjust, encode };

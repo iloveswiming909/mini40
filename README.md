@@ -1,2 +1,99 @@
 # mini40
-40hz mode for odin 2 mini
+
+**Evenly paced 40 fps for the AYN Odin 2 Mini on [Armada](https://github.com/armada-os/armada).**
+
+The Mini's screen runs at 60 Hz, and 40 fps does not divide evenly into 60, so it judders. mini40 runs the screen at 80 Hz when you set
+the frame limit to 40, so every frame is shown exactly twice. All other limits use the normal 60 Hz screen.
+
+> **Unofficial and tested on one device.** It adds a kernel module and runs the panel 33% faster than it was sold for. Damage looks
+> unlikely, but a shorter life cannot be ruled out. Please read [docs/SAFETY.md](docs/SAFETY.md) first.
+
+## What you get
+The frame limit slider offers **12, 15, 20, 30, 40 and 60**. 40 is shown as **40FPS Limited Color**.
+
+| | 40 | Everything else |
+|---|---|---|
+| Screen | 80 Hz | 60 Hz (stock) |
+| Color | 16-bit (RGB565) with hardware dithering | 24-bit (stock) |
+| Mini-LED zone dimming | off | on (stock) |
+
+It switches by itself when you change the limit or move between games. Steam remembers the limit per game.
+
+## Why the color is limited
+The link to the screen cannot carry 80 Hz in full color. In testing it worked at 950 Mbps per lane and failed at 1003, and 80 Hz in 24-bit
+needs 1055. With 16-bit color it needs only 704, which is less than stock.
+
+Two things follow from that:
+- **Dithering.** The display hardware mixes neighboring pixels to hide color steps. It works down to 6 bits per color, but red and blue
+  only have 5 in this mode, so some faint banding can remain.
+- **No zone dimming.** The backlight chip seems to misread 16-bit color and darkens the wrong areas, so zone dimming is off at 40. Dark
+  scenes have less contrast as a result.
+
+### Comparison
+These are **simulations** made on a computer, not photos of the screen. Open them at full size, because shrinking hides the dithering.
+
+| | Normal | 16-bit with hardware dithering |
+|---|---|---|
+| Dark | ![Dark gradient, normal](images/dark-normal.png) | ![Dark gradient, dithered](images/dark-dithered.png) |
+| Sky | ![Sky gradient, normal](images/sky-normal.png) | ![Sky gradient, dithered](images/sky-dithered.png) |
+
+Control, captured on the device in each mode:
+
+| Limit 60 (60 Hz) | Limit 40 (80 Hz) |
+|---|---|
+| ![Control at 60](images/control-60fps.jpg) | ![Control at 40](images/control-40fps.jpg) |
+
+Screenshots are saved before the picture is reduced for the screen, so **both contain full color** and cannot show the difference. In
+use, no color difference was noticed on the test device.
+
+## Install
+You need an Odin 2 Mini running Armada, at least 30% battery, and [Decky Loader](https://decky.xyz) for the slider changes.
+
+In Desktop Mode, open Konsole and run:
+
+```
+git clone https://github.com/iloveswiming909/mini40
+bash mini40/install.sh
+```
+
+Then **restart the device fully**. Keep the brightness low the first time you choose 40.
+
+- A ready-made module is included for Armada `20261226.942092c`. On any other version the installer offers to build one on your device,
+  which needs internet and about 5 GB of free space.
+- **After an Armada update**, run `git -C mini40 pull` and `bash mini40/install.sh` again. Until then the mode stays off and the
+  screen is stock.
+- To remove it, run `bash mini40/uninstall.sh` and restart.
+
+## If something goes wrong
+- **Black screen at 40:** hold the power button until it turns off, then start again. Menus come back at 60 Hz.
+- **40 is missing:** `journalctl -b -u odin2mini-80hz` says why the mode is off.
+- **To report a problem:** run `bash mini40/collect-logs.sh` and attach `~/mini40-report.txt`. It replaces your user name, but look
+  through it before you post it. The installer's own log is `~/mini40-install.log`.
+
+The mode turns itself off if the kernel, device, panel, backlight or kernel layout is not exactly what it was built for, or if 3 starts
+in a row end in a crash.
+
+## How it works
+| Part | What it does |
+|---|---|
+| [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects RGB565, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
+| [`system/`](system) | Startup service. Checks the system, then loads the module before Game Mode starts. |
+| [`session/`](session) | gamescope profile and settings that offer 80 Hz, only while the module is loaded. |
+| [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. |
+
+## What has been tested
+On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
+- Switching between 40 and other limits, in games and the desktop: 12 times each way, with no display link errors logged.
+- Power: no measurable difference at low brightness ([details](docs/SAFETY.md#power-test)).
+
+**Not confirmed yet:** sleep and wake at 40, high brightness, long sessions, and any other unit.
+
+**Known issue:** the graphics chip hung twice while Control was running, once at 60 Hz and once at 80 Hz. The errors were graphics memory
+faults and mini40 does not touch the graphics chip, but the cause is not known.
+
+## A note for the Armada team
+Claude, which wrote most of the code here, thinks this would be better built into Armada than kept as a separate module and Decky plugin.
+The kernel part could be a small change to the panel and backlight drivers, with nothing to rebuild after updates.
+
+## Credits
+Made by [iloveswiming909](https://github.com/iloveswiming909) with Claude Code. License: [GPL-2.0](LICENSE).

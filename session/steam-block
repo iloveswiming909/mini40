@@ -1,0 +1,9 @@
+# >>> mini40 (AYN Odin 2 Mini 40 fps mode) >>>
+# Offers 80 Hz only while the mini40 kernel module is loaded, otherwise everything stays stock.
+if [ "$(cat /sys/module/odin2mini_80hz/initstate 2>/dev/null)" = live ]; then
+    ODIN2MINI_80HZ=1
+    CUSTOM_REFRESH_RATES=80,60
+    DRM_MODE=fixed
+    STEAM_DISPLAY_REFRESH_LIMITS=60,80
+fi
+# <<< mini40 <<<
