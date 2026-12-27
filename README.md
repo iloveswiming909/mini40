@@ -94,7 +94,8 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
 - Switching between 40 and other limits, in games and the desktop: 12 times each way, with no display link errors logged.
 - Building the module from scratch, which gave a file identical to the included one.
 - Installing, updating and removing, in a test container with the same kernel.
-- Power: no measurable difference at low brightness ([details](docs/SAFETY.md#power-test)).
+- Power: no measurable difference at low brightness. At full brightness with a mostly black picture, 40 used about a third more (5.3 W
+  instead of 4.0 W), because zone dimming is off ([details](docs/SAFETY.md#power-test)).
 - Zone dimming after waking at 40: it now turns off about 0.4 seconds after the wake, down from about 0.9. Part of the screen is dark until
   then, because the backlight chip does not answer sooner.
 

@@ -7,7 +7,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 - **Sudden damage: unlikely.** No voltage or LED current setting is raised, and the data link runs slower than stock.
 - **Shorter life: cannot be ruled out, probably small.** The panel scans 33% more often than it was sold for, and the backlight
   cannot darken zones. I found no published lifespan data for this.
-- **Power: no measurable difference** in one test at low brightness.
+- **Power: about a third more** with a dark picture at full brightness, **no measurable difference** at low brightness. One test of each.
 
 ## What changes at 40 fps
 | | Stock 60 Hz | 40 fps mode | Compared with stock |
@@ -27,7 +27,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 |---|---|---|
 | Panel chip and data link | Low | Link speed is below stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. |
 | LCD glass | Low, uncertain | Pixels get 25% less time to charge. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
-| Panel heat | Low, uncertain | More switching makes more heat. There is no panel temperature sensor to read, so this is not measured. |
+| Panel heat | Low, uncertain | More switching makes more heat, and so does the backlight staying fully lit in dark scenes. There is no panel temperature sensor to read, so this is not measured. |
 | LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looked dimmer with zone dimming off, which argues against extra current, but the current was not measured. |
 | Backlight chip (FPGA) | Low, uncertain | It receives picture data it seems to misread. Its make and limits are unknown. |
 | System stability | Low to moderate | An unofficial kernel module could cause a freeze and loss of unsaved data. After 3 crashes in a row at startup it stays off. |
@@ -50,12 +50,23 @@ Whole-device battery drain, brightness 13 of 255, 30 seconds per reading, frame 
 | 3 | 2.14 W | 2.19 W | +0.04 W |
 | **Average** | | | **0.00 W** |
 
-(Differences are from unrounded readings.) The rounds vary by up to 0.1 W, so a smaller effect than that would not show. This is one
-test, on one device, at low brightness. Dark scenes at high brightness are where losing zone dimming should cost the most, and that
-has not been measured. In a game, drawing 40 frames instead of 30 will probably matter more than the screen.
+(Differences are from unrounded readings.) The rounds vary by up to 0.1 W, so a smaller effect than that would not show.
 
-To repeat it: unplug the charger, open a still picture, and run `python3 tools/power-test.py dark`. It takes about 5 minutes and tells
-you when to switch limits.
+The same test with a mostly black picture at **full brightness** (255 of 255):
+
+| Round | 60 Hz | 80 Hz | Difference |
+|---|---|---|---|
+| 1 | 3.97 W | 5.34 W | +1.37 W |
+| 2 | 4.06 W | 5.34 W | +1.28 W |
+| 3 | 3.97 W | 5.34 W | +1.37 W |
+| **Average** | 4.00 W | 5.34 W | **+1.34 W (about a third more)** |
+
+This is close to the worst case. Without zone dimming the backlight stays fully lit behind black areas. The low brightness result suggests
+that the higher refresh rate itself costs very little. Bright scenes should differ less, but that has not been measured. In a game,
+drawing 40 frames instead of 30 also costs power. Both tests are from one device.
+
+To repeat it: unplug the charger, open a still picture, and run `python3 ~/mini40/tools/power-test.py dark` (adjust the path if you put
+mini40 somewhere else). It takes about 5 minutes and tells you when to switch limits.
 
 ## Sources
 - XM91080 datasheet: https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf
