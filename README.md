@@ -41,8 +41,7 @@ These are **simulations** made on a computer, not photos of the screen. Open the
 | Control | ![Control, normal](images/control-normal.jpg) | ![Control, dithered](images/control-dithered.png) |
 
 The Control picture is a real screenshot, with the color reduction added afterwards. **Real screenshots cannot show the difference**, even
-at 40, because they are saved in full color before the picture is reduced for the screen. In use, no color difference was noticed on the
-test device.
+at 40, because they are saved in full color before the picture is reduced for the screen. 
 
 ## Install
 You need an Odin 2 Mini running Armada, and [Decky Loader](https://decky.xyz) for the slider changes.
@@ -86,8 +85,8 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
 - Building the module from scratch, which gave a file identical to the included one.
 - Installing, updating and removing, in a test container with the same kernel.
 - Power: no measurable difference at low brightness ([details](docs/SAFETY.md#power-test)).
-- Zone dimming after waking at 40: it now turns off about 0.4 seconds after the wake, down from about 0.9. Part of the screen is dark until
-  then, because the backlight chip does not answer sooner.
+- Zone dimming after waking at 40: turns off about 0.4 seconds after the wake. Part of the screen is dark until
+  then, because the backlight chip does not answer sooner on my device.
 
 **Known issue:** after waking at 40, the controls can occasionally lag, with sticks that seem stuck and buttons that need a second press. It
 happened on 2 of 14 wakes at 40 and none at 60. The cause is not known. To clear it, put the device to sleep and wake it again.
