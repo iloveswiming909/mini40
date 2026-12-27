@@ -59,7 +59,8 @@ bash mini40/install.sh
 Then **restart the device fully**. Keep the brightness low the first time you choose 40.
 
 - A ready-made module is included for Armada `20261226.942092c`. On any other version the installer offers to build one on your device,
-  which needs internet and about 5 GB of free space.
+  which needs internet and about 5 GB of free space. That took
+  about 4 minutes on the test device, plus a one-time download of the build tools.
 - **After an Armada update**, run `git -C mini40 pull` and `bash mini40/install.sh` again. Until then the mode stays off and the
   screen is stock.
 - To remove it, run `bash mini40/uninstall.sh` and restart.
@@ -84,6 +85,8 @@ in a row end in a crash.
 ## What has been tested
 On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
 - Switching between 40 and other limits, in games and the desktop: 12 times each way, with no display link errors logged.
+- Building the module from scratch, which gave a file identical to the included one.
+- Installing, updating and removing, in a test container with the same kernel.
 - Power: no measurable difference at low brightness ([details](docs/SAFETY.md#power-test)).
 
 **Not confirmed yet:** sleep and wake at 40, high brightness, long sessions, and any other unit.
