@@ -31,6 +31,13 @@ Two things follow from that:
 - **No zone dimming.** The backlight chip seems to misread 16-bit color and darkens the wrong areas, so zone dimming is off at 40. Dark
   scenes have less contrast as a result.
 
+Two ways around this that do not help:
+- **18-bit color.** The [datasheet](https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf) (figure 44) lists 16-bit, 24-bit, and an
+  18-bit format that is padded to 24 bits, so it saves nothing. The smaller packed 18-bit format is not listed, and the text says unlisted
+  formats are ignored. This has not been tried on the device. Zone dimming would probably still be misread.
+- **Making 16-bit data look like 24-bit.** A line needs 3240 bytes in 24-bit and has 2160 in 16-bit, so a third is missing however it is
+  arranged. Filling it up needs the same data rate as full color.
+
 ### Comparison
 These are **simulations** made on a computer, not photos of the screen. Open them at full size, because shrinking hides the dithering.
 
