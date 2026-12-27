@@ -1,5 +1,7 @@
 # mini40
 
+Note: this feature was made with heavy Ai assistance
+
 **Evenly paced 40 fps for the AYN Odin 2 Mini on [Armada](https://github.com/armada-os/armada).**
 
 The Mini's screen runs at 60 Hz, and 40 fps does not divide evenly into 60, so it judders. mini40 runs the screen at 80 Hz when you set
@@ -20,8 +22,8 @@ The frame limit slider offers **12, 15, 20, 30, 40 and 60**. 40 is shown as **40
 It switches by itself when you change the limit or move between games. Steam remembers the limit per game.
 
 ## Why the color is limited
-The link to the screen cannot carry 80 Hz in full color. In testing it worked at 950 Mbps per lane and failed at 1003, and 80 Hz in 24-bit
-needs 1055. With 16-bit color it needs only 704, which is less than stock.
+The link to the screen cannot carry 80 Hz in full color. In testing the screen cou2ld support up to about 950 Mbps per lane, with it black screening at 1003. 80 Hz in 24-bit
+needs 1055 Mbps. With 16-bit color it needs only 704 Mbps, which is less than stock.
 
 Two things follow from that:
 - **Dithering.** The display hardware mixes neighboring pixels to hide color steps. It works down to 6 bits per color, but red and blue
