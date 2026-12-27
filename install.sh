@@ -35,18 +35,6 @@ echo "module:  ${MOD/#$HOME/\~}"
 echo "Your password is needed to install the startup service. Nothing shows while you type."
 sudo bash "$P/system/install-root.sh" "$MOD" "$HOME" || stop "the system part failed, see above."
 
-# Files in your home folder. Anything of yours that is replaced or changed is copied first.
-B="$LOCAL/backup-$(date +%Y%m%d-%H%M%S)"
-keep() { [ -f "$1" ] && { mkdir -p "$B" && cp -p "$1" "$B/" && echo "backup:  ${B/#$HOME/\~}/$(basename "$1")"; }; }
-L="$C/gamescope/scripts/odin2mini.lcd.lua"; E="$C/gamescope-session-plus/sessions.d/steam"
-mkdir -p "$(dirname "$L")" "$(dirname "$E")"
-cmp -s "$P/session/odin2mini.lcd.lua" "$L" || { keep "$L"; cp "$P/session/odin2mini.lcd.lua" "$L" || stop "could not write $L"; }
-if [ -f "$E" ]; then
-    keep "$E"
-    if grep -q '^# AYN Odin 2 Mini 40 fps mode' "$E"; then rm "$E"   # whole file written by an early version of mini40
-    else sed -i '/^# >>> mini40/,/^# <<< mini40/d' "$E"; fi
-fi
-cat "$P/session/steam-block" >>"$E" || stop "could not write $E"
-echo "ok: Game Mode settings"
+bash "$P/session/install-session.sh" || stop "the Game Mode settings failed, see above."
 [ -d "$HOME/homebrew/plugins" ] || echo "NOTE: without Decky Loader, 40 still works, but the slider also shows 16 and 80, and 40 is not labelled."
 echo; echo "Installed. Please restart the device fully (not just Game Mode)."; echo "Log: $LOG"; sleep 0.2

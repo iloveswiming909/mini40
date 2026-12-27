@@ -1,3 +1,124 @@
+# mini40's background part: looks for a newer version once a day, and installs it only when the button is pressed.
+# It runs as root because an update also replaces the kernel module and its startup service.
+import asyncio, json, os, re, shutil, subprocess, time
+from pathlib import Path
+import decky
+
+VERSION_URL = "https://raw.githubusercontent.com/iloveswiming909/mini40/main/plugin/package.json"
+SOURCE_URL = "https://codeload.github.com/iloveswiming909/mini40/tar.gz/refs/heads/main"
+STATE = Path("/var/lib/odin2mini-80hz/update-check.json")
+WORK = Path("/var/lib/odin2mini-80hz/update")
+DAY, HOUR = 86400, 3600
+
+
+def run(*cmd, timeout):
+    # Decky brings its own libraries, which break system programs, so those settings are left out.
+    env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH")}
+    env["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
+    return subprocess.run(cmd, env=env, timeout=timeout, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+
+def download(url, target, limit, timeout):
+    r = run("curl", "-fsSL", "--proto", "=https", "--max-filesize", str(limit), "-o", str(target), url, timeout=timeout)
+    if r.returncode:
+        decky.logger.error("download failed: %s", r.stdout.strip())
+        raise RuntimeError("Could not reach GitHub. Check your internet connection.")
+
+
+def version_in(folder):
+    v = json.loads((Path(folder) / "package.json").read_text())["version"]
+    if not re.fullmatch(r"\d+(\.\d+){1,3}", v):
+        raise ValueError(f"unexpected version: {v!r}")
+    return v
+
+
+def newer(a, b):
+    return bool(a) and [int(x) for x in a.split(".")] > [int(x) for x in b.split(".")]
+
+
 class Plugin:
     async def _main(self):
-        pass
+        self.running = version_in(decky.DECKY_PLUGIN_DIR)
+        self.busy = asyncio.Lock()
+        try:
+            self.saved = json.loads(STATE.read_text())
+        except (OSError, ValueError):
+            self.saved = {}
+        self.task = asyncio.create_task(self.daily())
+
+    async def _unload(self):
+        self.task.cancel()
+
+    # Wakes up once an hour, but only goes online if the last successful check was a day ago.
+    async def daily(self):
+        await asyncio.sleep(60)
+        while True:
+            if not 0 <= time.time() - self.saved.get("checked", 0) < DAY:
+                s = await self.check()
+                if s["available"] and self.saved.get("told") != s["latest"]:
+                    self.save(told=s["latest"])
+                    await decky.emit("mini40_update", s["latest"])
+            await asyncio.sleep(HOUR)
+
+    def save(self, **values):
+        self.saved.update(values)
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(self.saved))
+
+    async def status(self):
+        installed = version_in(decky.DECKY_PLUGIN_DIR)
+        latest = self.saved.get("latest")
+        return {"running": self.running, "installed": installed, "latest": latest, "checked": self.saved.get("checked", 0),
+                "available": newer(latest, installed), "restart": installed != self.running, "error": ""}
+
+    async def check(self):
+        error = ""
+        try:
+            async with self.busy:
+                latest = await asyncio.to_thread(self.fetch_version)
+                self.save(latest=latest, checked=int(time.time()))
+        except Exception as e:
+            decky.logger.error("check failed: %r", e)
+            error = str(e) if isinstance(e, RuntimeError) else "The check failed. The details are in the plugin's log."
+        return {**await self.status(), "error": error}
+
+    async def update(self):
+        error = ""
+        try:
+            async with self.busy:
+                await asyncio.to_thread(self.install)
+        except Exception as e:
+            decky.logger.error("update failed: %r", e)
+            error = str(e) if isinstance(e, RuntimeError) else "The update failed. The details are in the plugin's log."
+        return {**await self.status(), "error": error}
+
+    def fresh_folder(self):
+        if WORK.exists():
+            shutil.rmtree(WORK)
+        WORK.mkdir(parents=True, mode=0o755)
+
+    def fetch_version(self):
+        self.fresh_folder()
+        try:
+            download(VERSION_URL, WORK / "package.json", 100_000, 40)
+            return version_in(WORK)
+        finally:
+            shutil.rmtree(WORK, ignore_errors=True)
+
+    def install(self):
+        self.fresh_folder()
+        try:
+            download(SOURCE_URL, WORK / "mini40.tar.gz", 100_000_000, 600)
+            new = WORK / "mini40"
+            new.mkdir(mode=0o755)
+            r = run("tar", "xzf", str(WORK / "mini40.tar.gz"), "-C", str(new), "--strip-components=1", "--no-same-owner", timeout=120)
+            if r.returncode:
+                raise RuntimeError("The download was incomplete. Please try again.")
+            if not newer(version_in(new / "plugin"), version_in(decky.DECKY_PLUGIN_DIR)):
+                raise RuntimeError("GitHub does not have a newer version right now.")
+            r = run("bash", str(new / "system/update.sh"), decky.DECKY_USER, decky.DECKY_USER_HOME, timeout=300)
+            decky.logger.info("update.sh, exit %s:\n%s", r.returncode, r.stdout)
+            if r.returncode:
+                raise RuntimeError((r.stdout.strip().splitlines() or ["The update failed."])[-1])
+        finally:
+            shutil.rmtree(WORK, ignore_errors=True)

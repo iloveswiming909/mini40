@@ -63,6 +63,15 @@ Then **restart the device fully**. Keep the brightness low the first time you ch
   screen is stock.
 - To remove it, run `bash mini40/uninstall.sh` and restart.
 
+### Updating
+The plugin's page in the Decky menu shows your version and has a **Check for updates** button. It also checks this repo once a day. Nothing
+is installed until you press **Update**. That updates everything in mini40, then asks **Restart Now** or **Later**.
+
+- The plugin runs as root, because an update also replaces the kernel module and its startup service.
+- If a new version has no ready-made module for your Armada version, nothing is changed, and you need the steps above instead.
+- Versions before 1.2.0 have no update button. Update those once with the steps above.
+- For releases: an update is only offered when `version` in `plugin/package.json` goes up.
+
 ## If something goes wrong
 - **Black screen at 40:** hold the power button until it turns off, then start again. Menus come back at 60 Hz.
 - **40 is missing:** `journalctl -b -u odin2mini-80hz` says why the mode is off.
@@ -78,7 +87,7 @@ in a row end in a crash.
 | [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects RGB565, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
 | [`system/`](system) | Startup service. Checks the system, then loads the module before Game Mode starts. |
 | [`session/`](session) | gamescope profile and settings that offer 80 Hz, only while the module is loaded. |
-| [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. |
+| [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. Checks for updates. |
 
 ## What has been tested
 On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:

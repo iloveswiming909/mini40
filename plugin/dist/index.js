@@ -4,6 +4,9 @@ const FPS = [12, 15, 20, 30, 40, 60];
 const LABEL_40 = "40FPS Limited Color";
 const SETTING = "gamescope_app_target_framerate";
 const SETTING_FIELD = 21002; // Steam's number for that setting
+const { callable, addEventListener, removeEventListener, toaster } =
+    window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, "Mini40");
+const backend = { status: callable("status"), check: callable("check"), update: callable("update") };
 const STATE_KEY = ["GamescopeService", "State"];
 
 let active = false; // true while the 80 Hz mode is on offer
@@ -73,6 +76,52 @@ function patchJsx() {
     return () => Object.defineProperty(SP_JSX, "jsx", { configurable: true, enumerable: true, writable: true, value: next });
 }
 
+// ---- 3. The page in the Decky menu, with the update buttons. ----
+const h = (type, props, ...children) => SP_REACT.createElement(type, props, ...children);
+
+// The outline of a monitor with 40Hz in it. It takes the menu's text color.
+const icon = () => h("svg", { viewBox: "0 0 32 28", width: "1.3em", height: "1.14em", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+    h("rect", { x: 1, y: 1, width: 30, height: 20, rx: 3 }),
+    h("path", { d: "M16 21v5M10 27h12" }),
+    h("text", { x: 16, y: 14.8, textAnchor: "middle", fill: "currentColor", stroke: "none", fontSize: 10.5, fontWeight: 700, fontFamily: "Arial, sans-serif", textLength: 25, lengthAdjust: "spacingAndGlyphs" }, "40Hz"));
+
+function askRestart(version) {
+    DFL.showModal(h(DFL.ConfirmModal, {
+        strTitle: "mini40 was updated", strDescription: `Version ${version} is installed. It takes effect after a restart. Restarting closes any running game.`,
+        strOKButtonText: "Restart Now", strCancelButtonText: "Later", onOK: () => SteamClient.System.RestartPC(),
+    }));
+}
+
+function when(seconds) {
+    return seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "never";
+}
+
+function Page() {
+    const [state, setState] = SP_REACT.useState(null);
+    const [busy, setBusy] = SP_REACT.useState("");
+    const [error, setError] = SP_REACT.useState("");
+    SP_REACT.useEffect(() => { backend.status().then(setState, (e) => setError(String(e))); }, []);
+    const act = async (name, after) => {
+        setBusy(name); setError("");
+        try {
+            const s = await backend[name]();
+            setState(s); setError(s.error);
+            if (!s.error) after?.(s);
+        } catch (e) { setError(String(e)); } finally { setBusy(""); }
+    };
+    const row = (key, ...children) => h(DFL.PanelSectionRow, { key }, ...children);
+    const button = (key, label, onClick, description) => row(key, h(DFL.ButtonItem, { layout: "below", disabled: !!busy || !state, onClick, description }, label));
+    const text = error || (!state ? "" : state.restart ? `Version ${state.installed} is installed. Restart to use it.`
+        : state.available ? `Version ${state.latest} is available.` : state.checked ? "You have the latest version." : "");
+    return h(SP_REACT.Fragment, null,
+        h(DFL.PanelSection, null, row("about", h("div", null, "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen."))),
+        h(DFL.PanelSection, { title: "Updates" },
+            row("version", h(DFL.Field, { label: "Version", description: text, focusable: true }, state?.running ?? "")),
+            state?.available && button("update", busy === "update" ? "Updating…" : `Update to ${state.latest}`, () => act("update", (s) => askRestart(s.installed))),
+            state?.restart && button("restart", "Restart…", () => askRestart(state.installed)),
+            button("check", busy === "check" ? "Checking…" : "Check for updates", () => act("check"), `Last check: ${when(state?.checked)}. Also checks by itself once a day.`)));
+}
+
 function index() {
     stopped = false;
     const undoJsx = patchJsx();
@@ -86,15 +135,14 @@ function index() {
         stop = client.getQueryCache().subscribe((e) => { if (e.query?.queryKey?.[1] === STATE_KEY[1] && e.type === "updated") relock(); });
         log("loaded,", active ? "80 Hz mode available, slider locked" : "80 Hz mode not available, nothing changed");
     } else log("ERROR: Steam's display data was not found, so 80 cannot be hidden. Steam has probably changed.");
-    const h = SP_JSX.jsx;
+    const found = addEventListener("mini40_update", (version) => toaster.toast({ title: "mini40", body: `Version ${version} is available. Update it in the Decky menu.`, logo: icon() }));
     return {
         name: "Mini40",
-        titleView: h("div", { className: DFL.staticClasses.Title, children: "Mini40" }),
-        content: h("div", { style: { padding: "0 16px" },
-            children: "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen." }),
-        icon: h("span", { children: "40" }),
+        titleView: h("div", { className: DFL.staticClasses.Title }, "Mini40"),
+        content: h(Page),
+        icon: icon(),
         onDismount: () => {
-            stopped = true; active = false; clearTimeout(timer); stop(); undoJsx();
+            stopped = true; active = false; clearTimeout(timer); stop(); undoJsx(); removeEventListener("mini40_update", found);
             client?.setQueryDefaults(STATE_KEY, {});
             client?.invalidateQueries({ queryKey: STATE_KEY });
         },

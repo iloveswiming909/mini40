@@ -15,6 +15,7 @@ install -m 644 "$P/system/odin2mini-80hz.service" /etc/systemd/system/
 systemctl daemon-reload; systemctl enable --quiet odin2mini-80hz.service; echo "ok: startup service"
 if [ -d "$G" ]; then
     rm -rf "$G/odin2mini-40fps" "$G/mini40"; install -d "$G/mini40/dist"   # the first name was used by an early version
-    install -m 644 "$P"/plugin/{plugin.json,package.json,main.py} "$G/mini40/"; install -m 644 "$P/plugin/dist/index.js" "$G/mini40/dist/"
+    install -m 644 "$P/plugin/dist/index.js" "$G/mini40/dist/"; install -m 644 "$P"/plugin/{plugin.json,main.py} "$G/mini40/"
+    install -m 644 "$P/plugin/package.json" "$G/mini40/"   # last: this holds the version
     echo "ok: Decky plugin"
 fi
