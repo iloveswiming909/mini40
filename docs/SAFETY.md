@@ -7,7 +7,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 - **Sudden damage: unlikely.** No voltage or LED current setting is raised, and the data link runs at the stock speed.
 - **Shorter life: cannot be ruled out, probably small.** The panel scans 33% more often than it was sold for, and the backlight
   cannot darken zones. I found no published lifespan data for this.
-- **Power: about a third more** with a dark picture at full brightness, **no measurable difference** at low brightness. One test of each.
+- **Power: about a third more** with a dark picture at full brightness, **no measurable difference** at low brightness.
 
 ## What changes at 40 fps
 | | Stock 60 Hz | 40 fps mode | Compared with stock |
@@ -52,18 +52,22 @@ Whole-device battery drain, brightness 13 of 255, 30 seconds per reading, frame 
 
 (Differences are from unrounded readings.) The rounds vary by up to 0.1 W, so a smaller effect than that would not show.
 
-The same test with a mostly black picture at **full brightness** (255 of 255):
+(This one was measured with the 16-bit color used before version 1.2.1.)
+
+The same test with a mostly black picture at **full brightness** (255 of 255), in the current 18-bit color:
 
 | Round | 60 Hz | 80 Hz | Difference |
 |---|---|---|---|
-| 1 | 3.97 W | 5.34 W | +1.37 W |
-| 2 | 4.06 W | 5.34 W | +1.28 W |
-| 3 | 3.97 W | 5.34 W | +1.37 W |
-| **Average** | 4.00 W | 5.34 W | **+1.34 W (about a third more)** |
+| 1 | 3.86 W | 5.02 W | +1.16 W |
+| 2 | 3.95 W | 5.05 W | +1.10 W |
+| 3 | 3.86 W | 5.20 W | +1.34 W |
+| **Average** | 3.89 W | 5.09 W | **+1.20 W (about a third more)** |
+
+In 16-bit color the difference was +1.34 W (rounds +1.28 to +1.37). That is too close to say whether 18-bit really uses less.
 
 This is close to the worst case. Without zone dimming the backlight stays fully lit behind black areas. The low brightness result suggests
 that the higher refresh rate itself costs very little. Bright scenes should differ less, but that has not been measured. In a game,
-drawing 40 frames instead of 30 also costs power. Both tests are from one device.
+drawing 40 frames instead of 30 also costs power. All tests are from one device.
 
 To repeat it: unplug the charger, open a still picture, and run `python3 ~/mini40/tools/power-test.py dark` (adjust the path if you put
 mini40 somewhere else). It takes about 5 minutes and tells you when to switch limits.

@@ -94,13 +94,16 @@ in a row end in a crash.
 
 ## What has been tested
 On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
-- Switching between 40 and other limits, in games and the desktop: 12 times each way, with no display link errors logged.
+- Switching between 40 and other limits, in games and the desktop: 12 times each way in 16-bit and at least 3 in 18-bit, with
+  no display link errors logged.
 - Building the module from scratch, which gave a file identical to the included one.
 - Installing, updating and removing, in a test container with the same kernel.
-- Power: no measurable difference at low brightness. At full brightness with a mostly black picture, 40 used about a third more (5.3 W
-  instead of 4.0 W), because zone dimming is off ([details](docs/SAFETY.md#power-test)).
+- Power: no measurable difference at low brightness. At full brightness with a mostly black picture, 40 used about a third more (5.1 W
+  instead of 3.9 W), because zone dimming is off ([details](docs/SAFETY.md#power-test)).
 - Zone dimming after waking at 40: turns off about 0.4 seconds after the wake. Part of the screen is dark until
   then, because the backlight chip does not answer sooner on my device.
+
+**Not tested yet:** sleep and wake, and long play sessions, in the 18-bit color used since 1.2.1. The wake results here are from 16-bit.
 
 **Known issue:** after waking at 40, the controls can occasionally lag, with sticks that seem stuck and buttons that need a second press. It
 happened on 2 of 14 wakes at 40 and none at 60. The cause is not known. To clear it, put the device to sleep and wake it again.
