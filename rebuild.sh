@@ -34,5 +34,5 @@ echo $R >prepared-for
 [ "module size $(cat mod80/size)" = "$(python3 -I "$P/system/btf.py" module | head -1)" ] || { echo "Module layout does not match the running kernel. Not usable."; exit 1; }
 [ "$(modinfo -F vermagic mod80/out.ko | cut -d' ' -f1)" = "$(uname -r)" ] || { echo "Kernel version does not match. Not usable."; exit 1; }
 cp mod80/out.ko "$OUT/odin2mini_80hz.ko"
-printf 'KERNEL="%s"\nSUM=%s\n' "$(uname -r) $(uname -v)" "$(sha256sum <"$OUT/odin2mini_80hz.ko" | cut -d' ' -f1)" >"$OUT/build.env"
+printf 'KERNEL="%s"\nSUM=%s\nSRC=%s\n' "$(uname -r) $(uname -v)" "$(sha256sum <"$OUT/odin2mini_80hz.ko" | cut -d' ' -f1)" "$(sha256sum <"$P/kernel/odin2mini_80hz.c" | cut -d' ' -f1)" >"$OUT/build.env"
 echo "Built. If install.sh did not start this, run it now. You can delete $W afterwards."

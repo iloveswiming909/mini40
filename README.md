@@ -22,7 +22,7 @@ The frame limit slider offers **12, 15, 20, 30, 40 and 60**. 40 is shown as **40
 It switches by itself when you change the limit or move between games. Steam remembers the limit per game.
 
 ## Why the color is limited
-The link to the screen cannot carry 80 Hz in full color. In testing the screen cou2ld support up to about 950 Mbps per lane, with it black screening at 1003. 80 Hz in 24-bit
+The link to the screen cannot carry 80 Hz in full color. In testing the screen could support up to about 950 Mbps per lane, with it black screening at 1003. 80 Hz in 24-bit
 needs 1055 Mbps. With 16-bit color it needs only 704 Mbps, which is less than stock.
 
 Two things follow from that:
@@ -45,7 +45,7 @@ at 40, because they are saved in full color before the picture is reduced for th
 test device.
 
 ## Install
-You need an Odin 2 Mini running Armada, at least 30% battery, and [Decky Loader](https://decky.xyz) for the slider changes.
+You need an Odin 2 Mini running Armada, and [Decky Loader](https://decky.xyz) for the slider changes.
 
 In Desktop Mode, open Konsole and run:
 
@@ -86,6 +86,8 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
 - Building the module from scratch, which gave a file identical to the included one.
 - Installing, updating and removing, in a test container with the same kernel.
 - Power: no measurable difference at low brightness ([details](docs/SAFETY.md#power-test)).
+- Zone dimming after waking at 40: it now turns off about 0.4 seconds after the wake, down from about 0.9. Part of the screen is dark until
+  then, because the backlight chip does not answer sooner.
 
 **Not confirmed yet:** sleep and wake at 40, high brightness, long sessions, and any other unit.
 

@@ -27,6 +27,10 @@
 #define ZONES_ON	0x8000
 #define ZONES_OFF	0x0000
 #define LIMIT_KHZ	170000
+/* Used only when the picture starts. The backlight chip needs a moment before it answers, then this stops. */
+#define RETRY_MS	20	/* try again this soon if there was no answer */
+#define RETRY_MAX_MS	2000	/* give up after this long */
+#define CONFIRM_MS	500	/* one last look, in case the chip changed it back while starting */
 
 struct dither_cfg {	/* same layout as struct dpu_hw_dither_cfg */
 	u64 flags;
@@ -40,7 +44,8 @@ static struct dither_cfg cfg = {
 static int limited_colour;	/* 1 while the panel is in the 80 Hz mode */
 module_param(limited_colour, int, 0444);
 static void *panel_host;
-static int tries;
+static unsigned long started;	/* jiffies */
+static bool confirming;
 
 static int bl_read(struct i2c_client *c, u16 *val)
 {
@@ -75,7 +80,7 @@ static int set_zones(u16 want)
 		ret = bl_read(c, &now);
 		if (!ret && now != want) {
 			if (now != ZONES_ON && now != ZONES_OFF) {
-				pr_err("odin2mini_80hz: backlight register reads %04x, not touched\n", now);
+				pr_err_ratelimited("odin2mini_80hz: backlight register reads %04x, not touched\n", now);
 				ret = -EINVAL;
 			} else {
 				ret = bl_write(c, want);
@@ -84,7 +89,8 @@ static int set_zones(u16 want)
 				if (!ret && now != want)
 					ret = -EIO;
 				if (!ret)
-					pr_info("odin2mini_80hz: local dimming %s\n", want ? "on" : "off");
+					pr_info("odin2mini_80hz: local dimming %s after %u ms\n", want ? "on" : "off",
+						jiffies_to_msecs(jiffies - READ_ONCE(started)));
 			}
 		}
 	}
@@ -94,14 +100,30 @@ static int set_zones(u16 want)
 
 static void zones_fn(struct work_struct *work)
 {
-	if (!set_zones(READ_ONCE(limited_colour) ? ZONES_OFF : ZONES_ON))
-		tries = 0;
-	else if (++tries <= 10)
-		queue_delayed_work(system_freezable_wq, to_delayed_work(work), HZ / 2);
-	else
-		pr_err("odin2mini_80hz: could not set local dimming\n");
+	int ret = set_zones(READ_ONCE(limited_colour) ? ZONES_OFF : ZONES_ON);
+	unsigned int next;
+
+	if (!ret) {
+		if (READ_ONCE(confirming))
+			return;
+		WRITE_ONCE(confirming, true);
+		next = CONFIRM_MS;
+	} else if (time_before(jiffies, READ_ONCE(started) + msecs_to_jiffies(RETRY_MAX_MS))) {
+		next = RETRY_MS;
+	} else {
+		pr_err("odin2mini_80hz: could not set local dimming (%d)\n", ret);
+		return;
+	}
+	queue_delayed_work(system_freezable_wq, to_delayed_work(work), msecs_to_jiffies(next));
 }
 static DECLARE_DELAYED_WORK(zones_work, zones_fn);
+
+static void set_zones_soon(void)	/* safe in a kprobe: only queues work */
+{
+	WRITE_ONCE(started, jiffies);
+	WRITE_ONCE(confirming, false);
+	mod_delayed_work(system_freezable_wq, &zones_work, 0);
+}
 
 static bool is_panel(void *host)
 {
@@ -130,20 +152,16 @@ static int mode_pre(struct kprobe *p, struct pt_regs *regs)
 	panel_host = host;
 	WRITE_ONCE(limited_colour, on);
 	pr_info("odin2mini_80hz: %s, clock %d kHz\n", on ? "RGB565" : "RGB888", m->clock);
-	if (on) {	/* dimming off before the first RGB565 frame */
-		tries = 0;
-		mod_delayed_work(system_freezable_wq, &zones_work, 0);
-	}
+	if (on)
+		set_zones_soon();
 	return 0;
 }
 
-/* msm_dsi_host_enable(host): picture starts, also after sleep. Set or re-check dimming shortly after. */
+/* msm_dsi_host_enable(host): picture starts, also after sleep. Set dimming as soon as the chip answers. */
 static int enable_pre(struct kprobe *p, struct pt_regs *regs)
 {
-	if (is_panel((void *)regs->regs[0])) {
-		tries = 0;
-		mod_delayed_work(system_freezable_wq, &zones_work, HZ / 2);
-	}
+	if (is_panel((void *)regs->regs[0]))
+		set_zones_soon();
 	return 0;
 }
 

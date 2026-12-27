@@ -14,14 +14,15 @@ echo "Decky:   $([ -d "$HOME/homebrew/plugins" ] && echo found || echo "not foun
 
 [ "$MODEL" = "AYN Odin 2 Mini" ] || stop "this only works on the AYN Odin 2 Mini."
 [ "$ID" = armada ] || stop "this only works on Armada."
-[ "$BAT" -ge 30 ] || stop "the battery is at $BAT%. Please charge to at least 30%."
 # These files are read after ours, so they would win and could offer untested refresh rates.
 X=$(grep -lE '^[^#]*(CUSTOM_REFRESH_RATES|STEAM_DISPLAY_REFRESH_LIMITS|DRM_MODE)=' /etc/environment.d/*.conf "$C"/environment.d/*.conf 2>/dev/null)
 [ -z "$X" ] || stop "another refresh rate setting is in the way. Move or delete this, then try again: $X"
 X=$(grep -l 'ayn-odin-2-mini' "$C"/gamescope/scripts/*.lua 2>/dev/null | grep -v '/odin2mini.lcd.lua$')
 [ -z "$X" ] || stop "another screen profile for this device is in the way. Move or delete this, then try again: $X"
 
-find_module() { for d in "$LOCAL/build" "$P"/prebuilt/*; do [ -f "$d/odin2mini_80hz.ko" ] && grep -qxF "KERNEL=\"$NOW\"" "$d/build.env" 2>/dev/null && { echo "$d"; return; }; done; }
+# A module counts only if it was built for this kernel, from the source in this folder.
+SRC=$(sha256sum <"$P/kernel/odin2mini_80hz.c" | cut -d' ' -f1)
+find_module() { for d in "$LOCAL/build" "$P"/prebuilt/*; do [ -f "$d/odin2mini_80hz.ko" ] && grep -qxF "KERNEL=\"$NOW\"" "$d/build.env" 2>/dev/null && grep -qxF "SRC=$SRC" "$d/build.env" && { echo "$d"; return; }; done; }
 MOD=$(find_module)
 if [ -z "$MOD" ]; then
     echo "There is no ready-made module for your Armada version, so it has to be built on this device."
