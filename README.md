@@ -76,6 +76,7 @@ is installed until you press **Update**. That updates everything in mini40, then
 - The plugin runs as root, because an update also replaces the kernel module and its startup service.
 - If a new version has no ready-made module for your Armada version, nothing is changed, and you need the steps above instead.
 - Versions before 1.2.0 have no update button. Update those once with the steps above.
+- The update button is new. It passed its tests in a container, but has not updated a real device yet.
 - For releases: an update is only offered when `version` in `plugin/package.json` goes up.
 
 ## If something goes wrong
