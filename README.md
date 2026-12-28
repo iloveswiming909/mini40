@@ -21,6 +21,10 @@ The frame limit slider offers **12, 15, 20, 30, 40 and 60**. 40 is shown as **40
 
 It switches by itself when you change the limit or move between games. Steam remembers the limit per game.
 
+**Android games:** gamescope only changes the refresh rate while a game is open, and it does not count Android games. While one is running,
+the plugin sets gamescope to go by the app in front instead. The screen can then blink when you switch between the game and Steam's own
+pages. This needs Decky.
+
 ## Why the color is limited
 The link to the screen cannot carry 80 Hz in full color. In testing the screen could support up to about 950 Mbps per lane, with it black screening at 1003. 80 Hz in 24-bit
 needs 1055 Mbps. With packed 18-bit color it needs only 791 Mbps, the same as the stock 60 Hz picture.
@@ -101,7 +105,7 @@ in a row end in a crash.
 | [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects packed RGB666, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
 | [`system/`](system) | Startup services. One checks the system, then loads the module before Game Mode starts. The other rebuilds the module after an Armada update. |
 | [`session/`](session) | gamescope profile and settings that offer 80 Hz, only while the module is loaded. |
-| [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. Checks for updates. |
+| [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. Checks for updates, shows rebuilds, and makes 40 work in Android games. |
 
 ## What has been tested
 On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
@@ -115,6 +119,8 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
   then, because the backlight chip does not answer sooner on my device.
 
 **Not tested yet:** sleep and wake, and long play sessions, in the 18-bit color used since 1.2.1. The wake results here are from 16-bit.
+
+**Not tested yet:** the automatic rebuild after a real Armada update. The build itself and the steps around it were tested separately.
 
 **Known issue:** after waking at 40, the controls can occasionally lag, with sticks that seem stuck and buttons that need a second press. It
 happened on 2 of 14 wakes at 40 and none at 60. The cause is not known. To clear it, put the device to sleep and wake it again.

@@ -1,6 +1,6 @@
 # mini40's background part: looks for a newer version once a day, and installs it only when the button is pressed.
 # It runs as root because an update also replaces the kernel module and its startup service.
-import asyncio, json, os, re, shutil, subprocess, time
+import asyncio, json, os, pwd, re, shutil, subprocess, time
 from pathlib import Path
 import decky
 
@@ -10,6 +10,10 @@ STATE = Path("/var/lib/odin2mini-80hz/update-check.json")
 WORK = Path("/var/lib/odin2mini-80hz/update")
 REBUILD = Path("/var/lib/odin2mini-80hz/rebuild.json")  # written by system/after-update.sh
 MODULE = Path("/sys/module/odin2mini_80hz")
+# gamescope only changes the refresh rate while a game is open, but it does not count Android games, because it only looks at
+# X11 windows. With this setting at 0 it goes by the app in front instead, whatever kind it is. Steam's own value is 1.
+PRESENCE = "GAMESCOPE_DISPLAY_DYNAMIC_REFRESH_BASED_ON_GAME_PRESENCE"
+CGROUPS = Path("/sys/fs/cgroup/user.slice")
 DAY, HOUR = 86400, 3600
 
 
@@ -51,19 +55,56 @@ def module_state():
     return {"state": "off", "text": "Off. The screen stays at the normal 60 Hz. The README on GitHub says how to find out why."}
 
 
+def android_game_running(uid):
+    # Lepton runs each Android game from Steam in a group of its own, which is gone when the game closes.
+    return any(CGROUPS.glob(f"user-{uid}.slice/user@{uid}.service/lepton.slice/lepton-steamlaunch.slice/lepton-steamlaunch-*.slice"))
+
+
+def presence(uid, value=None):
+    # Reads or sets the gamescope setting, as the user who runs Game Mode. Gives back what it is now, or None.
+    try:
+        env = dict(x.split("=", 1) for x in Path(f"/run/user/{uid}/gamescope-environment").read_text().split())
+        cmd = ["runuser", "-u", decky.DECKY_USER, "--", "xprop", "-display", env["DISPLAY"], "-root"]
+        if value is not None:
+            run(*cmd, "-f", PRESENCE, "32c", "-set", PRESENCE, str(value), timeout=5)
+        m = re.search(r"= (\d+)\s*$", run(*cmd, PRESENCE, timeout=5).stdout)
+        return int(m[1]) if m else None
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return None
+
+
 class Plugin:
     async def _main(self):
         self.running = version_in(decky.DECKY_PLUGIN_DIR)
         self.busy = asyncio.Lock()
+        self.presence_changed = False
         try:
             self.saved = json.loads(STATE.read_text())
         except (OSError, ValueError):
             self.saved = {}
-        self.tasks = [asyncio.create_task(self.daily()), asyncio.create_task(self.watch_module())]
+        self.tasks = [asyncio.create_task(self.daily()), asyncio.create_task(self.watch_module()), asyncio.create_task(self.watch_android())]
 
     async def _unload(self):
         for t in self.tasks:
             t.cancel()
+
+        if self.presence_changed:
+            await asyncio.to_thread(presence, pwd.getpwnam(decky.DECKY_USER).pw_uid, 1)
+
+    # Lets 40 work in Android games. Only the 80 Hz mode needs this, so without the module nothing is touched.
+    async def watch_android(self):
+        uid = pwd.getpwnam(decky.DECKY_USER).pw_uid
+        while True:
+            android = MODULE.is_dir() and android_game_running(uid)
+            if android and await asyncio.to_thread(presence, uid) == 1:
+                self.presence_changed = True
+                now = await asyncio.to_thread(presence, uid, 0)
+                decky.logger.info("Android game open, refresh rate follows the app in front: %s", now == 0)
+            elif self.presence_changed and not android:
+                if await asyncio.to_thread(presence, uid, 1) == 1:
+                    self.presence_changed = False
+                    decky.logger.info("Android game closed, Steam's setting is back")
+            await asyncio.sleep(5)
 
     # Tells the plugin's page when a rebuild starts, finishes or needs something.
     async def watch_module(self):
