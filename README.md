@@ -4,7 +4,8 @@ Note: this feature was made with heavy Ai assistance
 
 **Evenly paced 40 fps for the AYN Odin 2 Mini on [Armada](https://github.com/armada-os/armada).**
 
-The Mini's screen runs at 60 Hz, and 40 fps does not divide evenly into 60, so it judders. mini40 runs the screen at 80 Hz when you set
+## Why
+The 8 gen 2 in the mini is often not powerful enough to maintain a stable 60fps in demanding games, but can still push above 30. Unlike most other 8 gen 2 handhelds, Mini's screen runs at just 60 Hz. 40 does not divide evenly into 60 causing juddering. This leave users stuck between several compromises; 30fps, 30 --> 60 framegen with noticeable artifacts, or an uncapped framerate with screen tearing.  mini40 runs the screen at 80 Hz when you set
 the frame limit to 40, so every frame is shown exactly twice. All other limits use the normal 60 Hz screen.
 
 > **Unofficial and tested on one device.** It adds a kernel module and runs the panel 33% faster than it was sold for. Damage looks
