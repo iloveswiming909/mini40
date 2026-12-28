@@ -39,16 +39,19 @@ The [datasheet](https://focuslcds.com/wp-content/uploads/Drivers/XM91080.pdf) (f
 on the test device shows it correctly. Versions before 1.2.1 used 16-bit color, which has half as many steps of red and blue.
 
 ### Comparison
-These are **simulations** made on a computer, not photos of the screen. Open them at full size, because shrinking hides the dithering.
+The same area in both color modes, at real size on top and zoomed in below. These are **simulations** made on a computer, not photos.
 
-| | Normal | 18-bit with hardware dithering |
-|---|---|---|
-| Dark | ![Dark gradient, normal](images/dark-normal.png) | ![Dark gradient, dithered](images/dark-dithered.png) |
-| Sky | ![Sky gradient, normal](images/sky-normal.png) | ![Sky gradient, dithered](images/sky-dithered.png) |
-| Control | ![Control, normal](images/control-normal.jpg) | ![Control, dithered](images/control-dithered.png) |
+![Dark gradient, 24-bit on the left and 18-bit on the right](images/compare-dark.png)
+
+![Sky gradient, 24-bit on the left and 18-bit on the right](images/compare-sky.png)
+
+![Control, 24-bit on the left and 18-bit on the right](images/compare-control.png)
 
 The Control picture is a real screenshot, with the color reduction added afterwards. **Real screenshots cannot show the difference**, even
-at 40, because they are saved in full color before the picture is reduced for the screen. 
+at 40, because they are saved in full color before the picture is reduced for the screen.
+
+The effect of **no zone dimming** is not shown here. AYN has not published how the backlight chip decides how dark each zone gets, so a
+simulation would be a guess.
 
 ## Install
 You need an Odin 2 Mini running Armada, and [Decky Loader](https://decky.xyz) for the slider changes.
@@ -113,8 +116,15 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
   no display link errors logged.
 - Building the module from scratch, which gave a file identical to the included one.
 - Installing, updating and removing, in a test container with the same kernel.
-- Power: no measurable difference at low brightness. At full brightness with a mostly black picture, 40 used about a third more (5.1 W
-  instead of 3.9 W), because zone dimming is off ([details](docs/SAFETY.md#power-test)).
+- Power, whole device with a still picture ([details](docs/SAFETY.md#power-test)). Dark scenes cost more at 40 because zone dimming is off,
+  and light scenes cost less:
+
+  | Brightness | Dark scene | Light scene |
+  |---|---|---|
+  | Low (13 of 255) | no measurable difference | not tested |
+  | Middle of the slider (84 of 255) | 14% more | 5% less |
+  | Full (255 of 255) | 31% more | 10% less |
+
 - Zone dimming after waking at 40: turns off about 0.4 seconds after the wake. Part of the screen is dark until
   then, because the backlight chip does not answer sooner on my device.
 
