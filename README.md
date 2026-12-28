@@ -134,12 +134,12 @@ On one Odin 2 Mini with Armada `20261226.942092c`, kernel 7.4.0:
 - Zone dimming after waking at 40: turns off about 0.4 seconds after the wake. Part of the screen is dark until
   then, because the backlight chip does not answer sooner on my device.
 
-**Not tested yet:** sleep and wake, and long play sessions, in the 18-bit color used since 1.2.1. The wake results here are from 16-bit.
+**Not tested yet:** long term use
 
 **Not tested yet:** the automatic rebuild after a real Armada update. The build itself and the steps around it were tested separately.
 
 **Known issue:** after waking at 40, the controls can occasionally lag, with sticks that seem stuck and buttons that need a second press. It
-happened on 2 of 14 wakes at 40 and none at 60. The cause is not known. To clear it, put the device to sleep and wake it again.
+happened 2 times on wakes at 40 and none at 60. The cause is not known and hasn't been reproduced. To clear it, put the device to sleep and wake it again.
 
 **Known issue:** the graphics chip hung twice while Control was running, once at 60 Hz and once at 80 Hz. The errors were graphics memory
 faults and mini40 does not touch the graphics chip, but the cause is not known.
