@@ -145,8 +145,7 @@ happened 2 times on wakes at 40 and none at 60. The cause is not known and hasn'
 faults and mini40 does not touch the graphics chip, but the cause is not known.
 
 ## A note for the Armada team
-Claude, which wrote most of the code here, thinks this would be better built into Armada than kept as a separate module and Decky plugin.
-The kernel part could be a small change to the panel and backlight drivers, with nothing to rebuild after updates.
+I would be very happy to submit I pr for this if you ever decide to add some sort of 'danger zone' settings menu. I think it would make more sense that way rather than a decky plugin as at the moment it has to be rebuilt after every armada update, followed by the user restarting their device. The kernel part could be a small change to the panel and backlight drivers, with nothing to rebuild after updates.
 
 ## Credits
 Made by [iloveswiming909](https://github.com/iloveswiming909) with Claude Code. License: [GPL-2.0](LICENSE).
