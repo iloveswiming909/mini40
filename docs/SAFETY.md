@@ -29,7 +29,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 | Panel chip and data link | Low | Link speed is the same as stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. The 18-bit color format is not in the datasheet, but only changes how the picture data is packed. |
 | LCD glass | Low, uncertain | Pixels get 25% less time to change. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
 | Panel heat | Low, uncertain | More switching makes more heat, and so does the backlight staying fully lit in dark scenes. There is no panel temperature sensor to read, so this is not measured. |
-| LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looks visually brighter  with zone dimming off, but the current was not measured. |
+| LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looks visually brighter  with zone dimming off on dark, but the current was not measured. |
 | Backlight chip (FPGA) | Low, uncertain | It receives picture data it seems to misread. Its make and limits are unknown. |
 | System stability | Low to moderate | An unofficial kernel module could cause a freeze and loss of unsaved data. After 3 crashes in a row at startup it stays off. |
 | Other units | Unknown | Panels vary. Another unit might not manage 80 Hz as cleanly. |
@@ -59,7 +59,7 @@ Dark at full brightness in 16-bit gave +1.34 W, too close to say whether 18-bit 
 What this suggests:
 - **Dark scenes cost more at 40**, and more so the higher the brightness. Without zone dimming the backlight stays lit behind black areas.
 - **Light scenes cost less at 40.** The likely reason is that with zone dimming on, the backlight chip drives bright zones harder than it
-  does with zone dimming off. That is a guess from the power readings. The light itself was not measured.
+  does with zone dimming off. That is a guess from the power readings and visual observation. The light itself was not measured.
 - **At 40 the picture hardly matters**: 5.1 W for dark and 5.3 W for light at full brightness. That fits a backlight that is evenly lit.
 - The higher refresh rate itself seems to cost very little.
 - In a game, drawing 40 frames instead of 30 also costs power. That is not part of these numbers.
