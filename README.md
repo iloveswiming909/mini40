@@ -90,6 +90,7 @@ new system at the lowest priority, and tells you when to restart. The plugin's p
 - The first time, it also downloads the build tools. They stay on the device for next time. The kernel source is deleted after each build.
 - The new module has to pass the same startup checks as always. If building fails 3 times, the screen stays at 60 Hz and the page offers
   **Try again**.
+- **Rebuild now** on the plugin's page does the same at any time, for example if 40 stops working. It needs no terminal and no password.
 - Modules for the last few Armada versions are kept, so going back to one of them needs no rebuild.
 
 ## If something goes wrong

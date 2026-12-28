@@ -6,7 +6,7 @@ const SETTING = "gamescope_app_target_framerate";
 const SETTING_FIELD = 21002; // Steam's number for that setting
 const { callable, addEventListener, removeEventListener, toaster } =
     window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, "Mini40");
-const backend = { status: callable("status"), check: callable("check"), update: callable("update"), retry: callable("retry") };
+const backend = { status: callable("status"), check: callable("check"), update: callable("update"), rebuild: callable("rebuild") };
 const STATE_KEY = ["GamescopeService", "State"];
 
 let active = false; // true while the 80 Hz mode is on offer
@@ -127,7 +127,8 @@ function Page() {
         h(DFL.PanelSection, null, row("about", h("div", null, "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen.")),
             m && row("module", h(DFL.Field, { label: "40 fps mode", description: m.text, focusable: true }, { on: "On", ready: "Restart needed", building: "Rebuilding…", waiting: "Waiting", failed: "Failed", off: "Off" }[m.state])),
             m?.state === "ready" && button("module-restart", "Restart…", restartForModule),
-            m?.state === "failed" && button("module-retry", busy === "retry" ? "Starting…" : "Try again", () => act("retry"))),
+            m && !building && m.state !== "ready" && button("module-rebuild", busy === "rebuild" ? "Starting…" : m.state === "failed" ? "Try again" : "Rebuild now", () => act("rebuild"),
+                "Only needed if 40 stops working. After an Armada update this happens by itself. Needs internet and takes a few minutes.")),
         h(DFL.PanelSection, { title: "Updates" },
             row("version", h(DFL.Field, { label: "Version", description: text, focusable: true }, state?.running ?? "")),
             state?.available && button("update", busy === "update" ? "Updating…" : `Update to ${state.latest}`, () => act("update", (s) => ["building", "waiting"].includes(s.module.state) || restartForUpdate(s))),

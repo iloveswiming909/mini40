@@ -117,8 +117,11 @@ class Plugin:
             told = m["text"]
             await asyncio.sleep(15)
 
-    async def retry(self):
-        r = await asyncio.to_thread(run, "bash", "-c", "rm -f /var/lib/odin2mini-80hz/rebuild-failures.* && systemctl restart odin2mini-80hz-rebuild.service", timeout=60)
+    # The rebuild button. The plugin already runs as root, so no password is needed.
+    async def rebuild(self):
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        (STATE.parent / "rebuild-requested").touch()
+        r = await asyncio.to_thread(run, "systemctl", "restart", "odin2mini-80hz-rebuild.service", timeout=60)
         await asyncio.sleep(2)
         return {**await self.status(), "error": "" if r.returncode == 0 else "The rebuild could not be started."}
 

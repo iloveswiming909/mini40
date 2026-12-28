@@ -41,7 +41,7 @@ ok "kernel layout and functions"
 [ -n "$CHECK" ] && { echo "All checks passed."; exit 0; }
 [ -d $M ] && { echo "Already loaded."; exit 0; }
 mkdir -p $S; n=$(cat $T 2>/dev/null || echo 0)
-[ "$n" -lt 3 ] || no "the last 3 starts ended in a crash or forced power-off. Run install.sh again to retry."
+[ "$n" -lt 3 ] || no "the last 3 starts ended in a crash or forced power-off. To retry, press the rebuild button in the Mini40 plugin, or run install.sh again."
 echo $((n + 1)) >$T; sync $T
 E=$(insmod $D/odin2mini_80hz.ko 2>&1) || no "the module did not load: $E"
 # After 2 minutes of running, or a normal shutdown, the start counts as good.
