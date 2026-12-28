@@ -28,7 +28,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 | Panel chip and data link | Low | Link speed is the same as stock and inside the datasheet's 300-1200 Mbps. Voltages are unchanged. The 18-bit color format is not in the datasheet, but only changes how the picture data is packed. |
 | LCD glass | Low, uncertain | Pixels get 25% less time to change. The likely result is slightly weaker contrast, faint flicker or temporary image retention, not breakage. The datasheet gives 60 Hz as typical and states no maximum. |
 | Panel heat | Low, uncertain | More switching makes more heat, and so does the backlight staying fully lit in dark scenes. There is no panel temperature sensor to read, so this is not measured. |
-| LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looked dimmer with zone dimming off, which argues against extra current, but the current was not measured. |
+| LEDs | Low to moderate over years, uncertain | With zone dimming off, LEDs behind dark areas stay lit. The screen looks visually brighter  with zone dimming off, but the current was not measured. |
 | Backlight chip (FPGA) | Low, uncertain | It receives picture data it seems to misread. Its make and limits are unknown. |
 | System stability | Low to moderate | An unofficial kernel module could cause a freeze and loss of unsaved data. After 3 crashes in a row at startup it stays off. |
 | Other units | Unknown | Panels vary. Another unit might not manage 80 Hz as cleanly. |
