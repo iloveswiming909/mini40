@@ -37,7 +37,7 @@ Use at your own risk. Neither AYN nor Armada has approved this.
 
 ## Sensible use
 1. Use 40 only in games that need it. Every other limit runs the stock screen.
-2. Raise the brightness gradually the first time. Changing it was fine on the test device, but most testing was at low brightness.
+2. Use lower brightness levels to minimize extra power draw. 
 3. Go back to 60 if you see lasting ghost images, new flicker, lines, uneven patches, or the screen getting unusually hot.
 4. Avoid static pictures for hours in this mode.
 
