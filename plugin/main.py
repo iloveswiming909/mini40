@@ -8,6 +8,8 @@ VERSION_URL = "https://raw.githubusercontent.com/iloveswiming909/mini40/main/plu
 SOURCE_URL = "https://codeload.github.com/iloveswiming909/mini40/tar.gz/refs/heads/main"
 STATE = Path("/var/lib/odin2mini-80hz/update-check.json")
 WORK = Path("/var/lib/odin2mini-80hz/update")
+REBUILD = Path("/var/lib/odin2mini-80hz/rebuild.json")  # written by system/after-update.sh
+MODULE = Path("/sys/module/odin2mini_80hz")
 DAY, HOUR = 86400, 3600
 
 
@@ -36,6 +38,19 @@ def newer(a, b):
     return bool(a) and [int(x) for x in a.split(".")] > [int(x) for x in b.split(".")]
 
 
+# What the 40 fps mode is doing: on, waiting, building, ready (after a restart), failed or off.
+def module_state():
+    try:
+        s = json.loads(REBUILD.read_text())
+        if s["boot"] == Path("/proc/sys/kernel/random/boot_id").read_text().strip():
+            return {"state": s["state"], "text": s["text"]}
+    except (OSError, ValueError, KeyError):
+        pass
+    if MODULE.is_dir():
+        return {"state": "on", "text": "Available."}
+    return {"state": "off", "text": "Off. The screen stays at the normal 60 Hz. The README on GitHub says how to find out why."}
+
+
 class Plugin:
     async def _main(self):
         self.running = version_in(decky.DECKY_PLUGIN_DIR)
@@ -44,10 +59,27 @@ class Plugin:
             self.saved = json.loads(STATE.read_text())
         except (OSError, ValueError):
             self.saved = {}
-        self.task = asyncio.create_task(self.daily())
+        self.tasks = [asyncio.create_task(self.daily()), asyncio.create_task(self.watch_module())]
 
     async def _unload(self):
-        self.task.cancel()
+        for t in self.tasks:
+            t.cancel()
+
+    # Tells the plugin's page when a rebuild starts, finishes or needs something.
+    async def watch_module(self):
+        told = "on"
+        await asyncio.sleep(30)  # Game Mode is still starting
+        while True:
+            m = module_state()
+            if m["text"] != told and m["state"] in ("waiting", "building", "ready", "failed"):
+                await decky.emit("mini40_module", m["state"], m["text"])
+            told = m["text"]
+            await asyncio.sleep(15)
+
+    async def retry(self):
+        r = await asyncio.to_thread(run, "bash", "-c", "rm -f /var/lib/odin2mini-80hz/rebuild-failures.* && systemctl restart odin2mini-80hz-rebuild.service", timeout=60)
+        await asyncio.sleep(2)
+        return {**await self.status(), "error": "" if r.returncode == 0 else "The rebuild could not be started."}
 
     # Wakes up once an hour, but only goes online if the last successful check was a day ago.
     async def daily(self):
@@ -69,7 +101,7 @@ class Plugin:
         installed = version_in(decky.DECKY_PLUGIN_DIR)
         latest = self.saved.get("latest")
         return {"running": self.running, "installed": installed, "latest": latest, "checked": self.saved.get("checked", 0),
-                "available": newer(latest, installed), "restart": installed != self.running, "error": ""}
+                "available": newer(latest, installed), "restart": installed != self.running, "module": module_state(), "error": ""}
 
     async def check(self):
         error = ""

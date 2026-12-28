@@ -11,7 +11,7 @@ check) CHECK=1;;
 esac
 . $D/build.env || no "not installed properly, $D/build.env is missing."
 NOW="$(uname -r) $(uname -v)"
-[ "$NOW" = "$KERNEL" ] || no "the system was updated. Run install.sh again. Running: $NOW. Built for: $KERNEL."
+[ "$NOW" = "$KERNEL" ] || no "the system was updated, so a new module is needed. odin2mini-80hz-rebuild builds it in the background. Running: $NOW. Built for: $KERNEL."
 ok "kernel $NOW"
 MODEL=$(tr -d '\0' </sys/firmware/devicetree/base/model)
 [ "$MODEL" = "AYN Odin 2 Mini" ] || no "this is not an AYN Odin 2 Mini (it says: $MODEL)."

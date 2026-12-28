@@ -1,0 +1,14 @@
+[Unit]
+Description=mini40: rebuild the 80 Hz module after an Armada update, in the background
+After=odin2mini-80hz.service network.target
+
+[Service]
+Type=exec
+Environment=HOME=/root
+ExecStart=/usr/bin/bash /etc/odin2mini-80hz/after-update.sh
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

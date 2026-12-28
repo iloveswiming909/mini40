@@ -6,7 +6,7 @@ const SETTING = "gamescope_app_target_framerate";
 const SETTING_FIELD = 21002; // Steam's number for that setting
 const { callable, addEventListener, removeEventListener, toaster } =
     window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, "Mini40");
-const backend = { status: callable("status"), check: callable("check"), update: callable("update") };
+const backend = { status: callable("status"), check: callable("check"), update: callable("update"), retry: callable("retry") };
 const STATE_KEY = ["GamescopeService", "State"];
 
 let active = false; // true while the 80 Hz mode is on offer
@@ -85,12 +85,15 @@ const icon = () => h("svg", { viewBox: "0 0 32 28", width: "1.3em", height: "1.1
     h("path", { d: "M16 21v5M10 27h12" }),
     h("text", { x: 16, y: 14.8, textAnchor: "middle", fill: "currentColor", stroke: "none", fontSize: 10.5, fontWeight: 700, fontFamily: "Arial, sans-serif", textLength: 25, lengthAdjust: "spacingAndGlyphs" }, "40Hz"));
 
-function askRestart(version) {
+function askRestart(title, text) {
     DFL.showModal(h(DFL.ConfirmModal, {
-        strTitle: "mini40 was updated", strDescription: `Version ${version} is installed. It takes effect after a restart. Restarting closes any running game.`,
+        strTitle: title, strDescription: `${text} Restarting closes any running game.`,
         strOKButtonText: "Restart Now", strCancelButtonText: "Later", onOK: () => SteamClient.System.RestartPC(),
     }));
 }
+
+const restartForUpdate = (s) => askRestart("mini40 was updated", `Version ${s.installed} is installed. It takes effect after a restart.`);
+const restartForModule = () => askRestart("40 fps mode is ready", "It was rebuilt for your Armada version and works after a restart.");
 
 function when(seconds) {
     return seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "never";
@@ -100,7 +103,12 @@ function Page() {
     const [state, setState] = SP_REACT.useState(null);
     const [busy, setBusy] = SP_REACT.useState("");
     const [error, setError] = SP_REACT.useState("");
-    SP_REACT.useEffect(() => { backend.status().then(setState, (e) => setError(String(e))); }, []);
+    SP_REACT.useEffect(() => {
+        const refresh = () => backend.status().then(setState, (e) => setError(String(e)));
+        refresh();
+        const l = addEventListener("mini40_module", refresh);
+        return () => removeEventListener("mini40_module", l);
+    }, []);
     const act = async (name, after) => {
         setBusy(name); setError("");
         try {
@@ -111,14 +119,19 @@ function Page() {
     };
     const row = (key, ...children) => h(DFL.PanelSectionRow, { key }, ...children);
     const button = (key, label, onClick, description) => row(key, h(DFL.ButtonItem, { layout: "below", disabled: !!busy || !state, onClick, description }, label));
-    const text = error || (!state ? "" : state.restart ? `Version ${state.installed} is installed. Restart to use it.`
+    // While the module is still being built, a restart would only make it start over.
+    const m = state?.module, building = m?.state === "building" || m?.state === "waiting";
+    const text = error || (!state ? "" : state.restart ? `Version ${state.installed} is installed. ${building ? "Restart when the rebuild is done." : "Restart to use it."}`
         : state.available ? `Version ${state.latest} is available.` : state.checked ? "You have the latest version." : "");
     return h(SP_REACT.Fragment, null,
-        h(DFL.PanelSection, null, row("about", h("div", null, "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen."))),
+        h(DFL.PanelSection, null, row("about", h("div", null, "Set the frame limit to 40 in the Performance tab. The screen then runs at 80 Hz with limited color and no zone dimming. Every other limit uses the normal 60 Hz screen.")),
+            m && row("module", h(DFL.Field, { label: "40 fps mode", description: m.text, focusable: true }, { on: "On", ready: "Restart needed", building: "Rebuilding…", waiting: "Waiting", failed: "Failed", off: "Off" }[m.state])),
+            m?.state === "ready" && button("module-restart", "Restart…", restartForModule),
+            m?.state === "failed" && button("module-retry", busy === "retry" ? "Starting…" : "Try again", () => act("retry"))),
         h(DFL.PanelSection, { title: "Updates" },
             row("version", h(DFL.Field, { label: "Version", description: text, focusable: true }, state?.running ?? "")),
-            state?.available && button("update", busy === "update" ? "Updating…" : `Update to ${state.latest}`, () => act("update", (s) => askRestart(s.installed))),
-            state?.restart && button("restart", "Restart…", () => askRestart(state.installed)),
+            state?.available && button("update", busy === "update" ? "Updating…" : `Update to ${state.latest}`, () => act("update", (s) => ["building", "waiting"].includes(s.module.state) || restartForUpdate(s))),
+            state?.restart && !building && button("restart", "Restart…", () => restartForUpdate(state)),
             button("check", busy === "check" ? "Checking…" : "Check for updates", () => act("check"), `Last check: ${when(state?.checked)}. Also checks by itself once a day.`)));
 }
 
@@ -136,13 +149,14 @@ function index() {
         log("loaded,", active ? "80 Hz mode available, slider locked" : "80 Hz mode not available, nothing changed");
     } else log("ERROR: Steam's display data was not found, so 80 cannot be hidden. Steam has probably changed.");
     const found = addEventListener("mini40_update", (version) => toaster.toast({ title: "mini40", body: `Version ${version} is available. Update it in the Decky menu.`, logo: icon() }));
+    const rebuilt = addEventListener("mini40_module", (state, body) => toaster.toast({ title: "mini40", body, logo: icon(), ...(state === "ready" ? { onClick: restartForModule } : {}) }));
     return {
         name: "Mini40",
         titleView: h("div", { className: DFL.staticClasses.Title }, "Mini40"),
         content: h(Page),
         icon: icon(),
         onDismount: () => {
-            stopped = true; active = false; clearTimeout(timer); stop(); undoJsx(); removeEventListener("mini40_update", found);
+            stopped = true; active = false; clearTimeout(timer); stop(); undoJsx(); removeEventListener("mini40_update", found); removeEventListener("mini40_module", rebuilt);
             client?.setQueryDefaults(STATE_KEY, {});
             client?.invalidateQueries({ queryKey: STATE_KEY });
         },

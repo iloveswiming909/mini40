@@ -58,11 +58,11 @@ bash mini40/install.sh
 
 Then **restart the device fully**. Keep the brightness low the first time you choose 40.
 
-- A ready-made module is included for Armada `20261226.942092c`. On any other version the installer offers to build one on your device,
-  which needs internet and about 5 GB of free space. That took
-  about 4 minutes on the test device, plus a one-time download of the build tools.
-- **After an Armada update**, run `git -C mini40 pull` and `bash mini40/install.sh` again. Until then the mode stays off and the
-  screen is stock.
+- Ready-made modules are included for Armada `20261226.942092c` and `20261227.d3b2e6d`. On any other version the installer offers to build one on your device,
+  which needs internet and about 2 GB of free space. That took
+  about 1 minute on the test device, plus the downloads (the kernel source and, the first time, the build tools).
+- **After an Armada update** the module has to match the new system. mini40 notices this at startup and rebuilds it in the background, see
+  [below](#after-an-armada-update).
 - To remove it, run `bash mini40/uninstall.sh` and restart.
 
 ### Updating
@@ -70,14 +70,25 @@ The plugin's page in the Decky menu shows your version and has a **Check for upd
 is installed until you press **Update**. That updates everything in mini40, then asks **Restart Now** or **Later**.
 
 - The plugin runs as root, because an update also replaces the kernel module and its startup service.
-- If a new version has no ready-made module for your Armada version, nothing is changed, and you need the steps above instead.
+- If a new version has no ready-made module for your Armada version, it is built in the background after the update.
 - Versions before 1.2.0 have no update button. Update those once with the steps above.
-- The update button is new. It passed its tests in a container, but has not updated a real device yet.
+- The update button has worked on the test device, from 1.2.0 to 1.2.1.
 - For releases: an update is only offered when `version` in `plugin/package.json` goes up.
+
+### After an Armada update
+The first start after an update has the normal 60 Hz screen only. In the background, mini40 downloads what it needs, builds a module for the
+new system at the lowest priority, and tells you when to restart. The plugin's page shows the progress.
+
+- It waits until there is internet, 2 GB of free storage, and either a charger or at least 40% battery.
+- The first time, it also downloads the build tools. They stay on the device for next time. The kernel source is deleted after each build.
+- The new module has to pass the same startup checks as always. If building fails 3 times, the screen stays at 60 Hz and the page offers
+  **Try again**.
+- Modules for the last few Armada versions are kept, so going back to one of them needs no rebuild.
 
 ## If something goes wrong
 - **Black screen at 40:** hold the power button until it turns off, then start again. Menus come back at 60 Hz.
-- **40 is missing:** `journalctl -b -u odin2mini-80hz` says why the mode is off.
+- **40 is missing:** `journalctl -b -u odin2mini-80hz` says why the mode is off, and
+  `journalctl -b -u odin2mini-80hz-rebuild` what a rebuild did.
 - **To report a problem:** run `bash mini40/collect-logs.sh` and attach `~/mini40-report.txt`. It replaces your user name, but look
   through it before you post it. The installer's own log is `~/mini40-install.log`.
 
@@ -88,7 +99,7 @@ in a row end in a crash.
 | Part | What it does |
 |---|---|
 | [`kernel/`](kernel/odin2mini_80hz.c) | Module that hooks the MSM display driver. For the 80 Hz mode it selects packed RGB666, turns on 6-bit dithering and turns zone dimming off (backlight register `0x0500`). It reverses all three for any other mode. |
-| [`system/`](system) | Startup service. Checks the system, then loads the module before Game Mode starts. |
+| [`system/`](system) | Startup services. One checks the system, then loads the module before Game Mode starts. The other rebuilds the module after an Armada update. |
 | [`session/`](session) | gamescope profile and settings that offer 80 Hz, only while the module is loaded. |
 | [`plugin/`](plugin/dist/index.js) | Decky plugin. Removes 16 and 80 from the slider, labels 40, and works around a Steam bug where the slider can jump back after you switch games. Checks for updates. |
 

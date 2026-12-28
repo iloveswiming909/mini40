@@ -10,6 +10,7 @@ echo "mini40 version: $(git -C "$P" rev-parse --short HEAD 2>/dev/null || echo u
 h "module"; cat /sys/module/odin2mini_80hz/initstate 2>&1; echo "limited colour now: $(cat /sys/module/odin2mini_80hz/parameters/limited_colour 2>&1)"; cat /etc/odin2mini-80hz/build.env 2>&1
 echo "unconfirmed starts: $(cat /var/lib/odin2mini-80hz/unconfirmed-starts 2>/dev/null || echo 0)"
 h "startup check, this start and the 2 before"; for b in 0 -1 -2; do echo "-- start $b"; journalctl -b $b -u odin2mini-80hz --no-pager -o short 2>&1 | tail -n 20; done
+h "rebuild after an update"; cat /var/lib/odin2mini-80hz/rebuild.json 2>/dev/null; echo; journalctl -b -u odin2mini-80hz-rebuild --no-pager -o short 2>&1 | tail -n 20; tail -n 20 /var/lib/odin2mini-80hz/build.log 2>/dev/null
 h "mode switches (module)"; journalctl -k -b --no-pager -o short | grep odin2mini_80hz | tail -n 60
 h "screen and graphics errors"; journalctl -k -b --no-pager -o short | grep -iE 'underrun|dsi.*(error|timeout|fail)|gpu fault|hangcheck|offending' | tail -n 40
 h "Game Mode"; journalctl -b --no-pager -o short | grep -E 'Got known display|gamescope.*(lua|script).*(err|fail)' | tail -n 8

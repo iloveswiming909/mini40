@@ -26,7 +26,7 @@ find_module() { for d in "$LOCAL/build" "$P"/prebuilt/*; do [ -f "$d/odin2mini_8
 MOD=$(find_module)
 if [ -z "$MOD" ]; then
     echo "There is no ready-made module for your Armada version, so it has to be built on this device."
-    echo "That needs internet and about 5 GB of free space, and can take a while. Keep the charger connected."
+    echo "That needs internet and about 2 GB of free space, and can take a while. Keep the charger connected."
     read -rp "Build it now? [y/N] " a </dev/tty; [[ $a = [yY]* ]] || stop "you chose not to build."
     bash "$P/rebuild.sh" || stop "the build failed, see above."
     MOD=$(find_module); [ -n "$MOD" ] || stop "the build finished but does not match this system."
