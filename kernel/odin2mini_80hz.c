@@ -44,6 +44,8 @@ static struct dither_cfg cfg = {
 
 static int limited_colour;	/* 1 while the panel is in the 80 Hz mode */
 module_param(limited_colour, int, 0444);
+static bool logs;		/* say when the mode or local dimming changes. Errors are always logged. */
+module_param(logs, bool, 0644);
 static void *panel_host;
 static unsigned long started;	/* jiffies */
 static bool confirming;
@@ -89,7 +91,7 @@ static int set_zones(u16 want)
 					ret = bl_read(c, &now);
 				if (!ret && now != want)
 					ret = -EIO;
-				if (!ret)
+				if (!ret && READ_ONCE(logs))
 					pr_info("odin2mini_80hz: local dimming %s after %u ms\n", want ? "on" : "off",
 						jiffies_to_msecs(jiffies - READ_ONCE(started)));
 			}
@@ -152,7 +154,8 @@ static int mode_pre(struct kprobe *p, struct pt_regs *regs)
 	*format = on ? MIPI_DSI_FMT_RGB666_PACKED : MIPI_DSI_FMT_RGB888;
 	panel_host = host;
 	WRITE_ONCE(limited_colour, on);
-	pr_info("odin2mini_80hz: %s, clock %d kHz\n", on ? "RGB666 packed" : "RGB888", m->clock);
+	if (READ_ONCE(logs))
+		pr_info("odin2mini_80hz: %s, clock %d kHz\n", on ? "RGB666 packed" : "RGB888", m->clock);
 	if (on)
 		set_zones_soon();
 	return 0;

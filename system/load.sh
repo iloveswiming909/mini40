@@ -4,7 +4,8 @@
 # See what it decided with: journalctl -b -u odin2mini-80hz
 D=/etc/odin2mini-80hz; S=/var/lib/odin2mini-80hz; T=$S/unconfirmed-starts; M=/sys/module/odin2mini_80hz; BL=/sys/bus/i2c/devices/3-0046/name
 no() { echo "80 Hz mode is OFF: $1"; exit 0; }
-ok() { echo "ok: $1"; }
+LOGS=; [ -e $S/logs ] && LOGS=1   # the Logs switch in the plugin. Without it, only the reason for staying off is written.
+ok() { [ -z "$CHECK$LOGS" ] || echo "ok: $1"; }
 case "$1" in
 confirm) [ -d $M ] && rm -f $T; exit 0;;   # only if it really ran, so the 3-crash lock lasts until install.sh is run again
 check) CHECK=1;;
@@ -43,7 +44,7 @@ ok "kernel layout and functions"
 mkdir -p $S; n=$(cat $T 2>/dev/null || echo 0)
 [ "$n" -lt 3 ] || no "the last 3 starts ended in a crash or forced power-off. To retry, press the rebuild button in the Mini40 plugin, or run install.sh again."
 echo $((n + 1)) >$T; sync $T
-E=$(insmod $D/odin2mini_80hz.ko 2>&1) || no "the module did not load: $E"
+E=$(insmod $D/odin2mini_80hz.ko ${LOGS:+logs=1} 2>&1) || no "the module did not load: $E"
 # After 2 minutes of running, or a normal shutdown, the start counts as good.
 systemd-run --quiet --collect --on-active=120 /usr/bin/bash $D/load.sh confirm
-echo "80 Hz mode is available."
+[ -z "$LOGS" ] || echo "80 Hz mode is available."

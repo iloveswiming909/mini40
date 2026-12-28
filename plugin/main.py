@@ -10,6 +10,7 @@ STATE = Path("/var/lib/odin2mini-80hz/update-check.json")
 WORK = Path("/var/lib/odin2mini-80hz/update")
 REBUILD = Path("/var/lib/odin2mini-80hz/rebuild.json")  # written by system/after-update.sh
 MODULE = Path("/sys/module/odin2mini_80hz")
+LOGS = Path("/var/lib/odin2mini-80hz/logs")  # exists while the Logs switch is on. load.sh reads it too.
 # gamescope only changes the refresh rate while a game is open, but it does not count Android games, because it only looks at
 # X11 windows. With this setting at 0 it goes by the app in front instead, whatever kind it is. Steam's own value is 1.
 PRESENCE = "GAMESCOPE_DISPLAY_DYNAMIC_REFRESH_BASED_ON_GAME_PRESENCE"
@@ -17,11 +18,16 @@ CGROUPS = Path("/sys/fs/cgroup/user.slice")
 DAY, HOUR = 86400, 3600
 
 
-def run(*cmd, timeout):
+def note(*args):  # optional log lines. Errors and updates are always logged.
+    if LOGS.exists():
+        decky.logger.info(*args)
+
+
+def run(*cmd, timeout, **options):
     # Decky brings its own libraries, which break system programs, so those settings are left out.
     env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONHOME", "PYTHONPATH")}
     env["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
-    return subprocess.run(cmd, env=env, timeout=timeout, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return subprocess.run(cmd, env=env, timeout=timeout, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
 
 
 def download(url, target, limit, timeout):
@@ -64,10 +70,12 @@ def presence(uid, value=None):
     # Reads or sets the gamescope setting, as the user who runs Game Mode. Gives back what it is now, or None.
     try:
         env = dict(x.split("=", 1) for x in Path(f"/run/user/{uid}/gamescope-environment").read_text().split())
-        cmd = ["runuser", "-u", decky.DECKY_USER, "--", "xprop", "-display", env["DISPLAY"], "-root"]
+        cmd = ["xprop", "-display", env["DISPLAY"], "-root"]
+        # Not through runuser, which writes to the system log every time.
+        who = {"user": uid, "group": pwd.getpwuid(uid).pw_gid, "extra_groups": []}
         if value is not None:
-            run(*cmd, "-f", PRESENCE, "32c", "-set", PRESENCE, str(value), timeout=5)
-        m = re.search(r"= (\d+)\s*$", run(*cmd, PRESENCE, timeout=5).stdout)
+            run(*cmd, "-f", PRESENCE, "32c", "-set", PRESENCE, str(value), timeout=5, **who)
+        m = re.search(r"= (\d+)\s*$", run(*cmd, PRESENCE, timeout=5, **who).stdout)
         return int(m[1]) if m else None
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return None
@@ -93,17 +101,24 @@ class Plugin:
 
     # Lets 40 work in Android games. Only the 80 Hz mode needs this, so without the module nothing is touched.
     async def watch_android(self):
-        uid = pwd.getpwnam(decky.DECKY_USER).pw_uid
+        uid, checked = pwd.getpwnam(decky.DECKY_USER).pw_uid, 0
         while True:
             android = MODULE.is_dir() and android_game_running(uid)
-            if android and await asyncio.to_thread(presence, uid) == 1:
+            if not android:
+                checked = 0
+            # Once it is set, look only once a minute whether Steam changed it back.
+            if android and time.monotonic() - checked > 60 and (before := await asyncio.to_thread(presence, uid)) is not None:
+                checked = time.monotonic()
+            else:
+                before = None
+            if before == 1:
                 self.presence_changed = True
                 now = await asyncio.to_thread(presence, uid, 0)
-                decky.logger.info("Android game open, refresh rate follows the app in front: %s", now == 0)
+                note("Android game open, refresh rate follows the app in front: %s", now == 0)
             elif self.presence_changed and not android:
                 if await asyncio.to_thread(presence, uid, 1) == 1:
                     self.presence_changed = False
-                    decky.logger.info("Android game closed, Steam's setting is back")
+                    note("Android game closed, Steam's setting is back")
             await asyncio.sleep(5)
 
     # Tells the plugin's page when a rebuild starts, finishes or needs something.
@@ -116,6 +131,15 @@ class Plugin:
                 await decky.emit("mini40_module", m["state"], m["text"])
             told = m["text"]
             await asyncio.sleep(15)
+
+    async def set_logs(self, on):
+        LOGS.parent.mkdir(parents=True, exist_ok=True)
+        LOGS.touch() if on else LOGS.unlink(missing_ok=True)
+        try:
+            (MODULE / "parameters/logs").write_text("1" if on else "0")  # at once, without a restart
+        except OSError:
+            pass  # the module is not loaded, or is from before 1.2.4
+        return await self.status()
 
     # The rebuild button. The plugin already runs as root, so no password is needed.
     async def rebuild(self):
@@ -145,7 +169,7 @@ class Plugin:
         installed = version_in(decky.DECKY_PLUGIN_DIR)
         latest = self.saved.get("latest")
         return {"running": self.running, "installed": installed, "latest": latest, "checked": self.saved.get("checked", 0),
-                "available": newer(latest, installed), "restart": installed != self.running, "module": module_state(), "error": ""}
+                "available": newer(latest, installed), "restart": installed != self.running, "module": module_state(), "logs": LOGS.exists(), "error": ""}
 
     async def check(self):
         error = ""

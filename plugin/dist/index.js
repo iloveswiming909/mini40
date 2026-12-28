@@ -6,14 +6,15 @@ const SETTING = "gamescope_app_target_framerate";
 const SETTING_FIELD = 21002; // Steam's number for that setting
 const { callable, addEventListener, removeEventListener, toaster } =
     window.__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit.connect(2, "Mini40");
-const backend = { status: callable("status"), check: callable("check"), update: callable("update"), rebuild: callable("rebuild") };
+const backend = { status: callable("status"), check: callable("check"), update: callable("update"), rebuild: callable("rebuild"), set_logs: callable("set_logs") };
 const STATE_KEY = ["GamescopeService", "State"];
 
 let active = false; // true while the 80 Hz mode is on offer
 let stopped = false; // set when the plugin is removed: Steam's data then passes through untouched
 let timer;
 
-const log = (...a) => console.log("[mini40]", ...a);
+let logs = false; // the Logs switch
+const log = (...a) => { if (logs) console.log("[mini40]", ...a); };
 
 // ---- 1. The lock. Every Steam slider reads its choices from this one state object, so 80 is removed here. ----
 function lock(state) {
@@ -109,6 +110,7 @@ function Page() {
         const l = addEventListener("mini40_module", refresh);
         return () => removeEventListener("mini40_module", l);
     }, []);
+    const setLogs = (on) => backend.set_logs(on).then((s) => { logs = s.logs; setState(s); }, (e) => setError(String(e)));
     const act = async (name, after) => {
         setBusy(name); setError("");
         try {
@@ -133,7 +135,10 @@ function Page() {
             row("version", h(DFL.Field, { label: "Version", description: text, focusable: true }, state?.running ?? "")),
             state?.available && button("update", busy === "update" ? "Updating…" : `Update to ${state.latest}`, () => act("update", (s) => ["building", "waiting"].includes(s.module.state) || restartForUpdate(s))),
             state?.restart && !building && button("restart", "Restart…", () => restartForUpdate(state)),
-            button("check", busy === "check" ? "Checking…" : "Check for updates", () => act("check"), `Last check: ${when(state?.checked)}. Also checks by itself once a day.`)));
+            button("check", busy === "check" ? "Checking…" : "Check for updates", () => act("check"), `Last check: ${when(state?.checked)}. Also checks by itself once a day.`)),
+        h(DFL.PanelSection, { title: "Problems" },
+            row("logs", h(DFL.ToggleField, { label: "Logs", checked: !!state?.logs, disabled: !state, onChange: setLogs, bottomSeparator: "none",
+                description: "Off by default. Turn on before reporting a problem, to record screen switches. Errors, updates and builds are always logged." }))));
 }
 
 function index() {
@@ -147,8 +152,8 @@ function index() {
         relock();
         // Safety net, in case Steam ever stores a result without going through share().
         stop = client.getQueryCache().subscribe((e) => { if (e.query?.queryKey?.[1] === STATE_KEY[1] && e.type === "updated") relock(); });
-        log("loaded,", active ? "80 Hz mode available, slider locked" : "80 Hz mode not available, nothing changed");
-    } else log("ERROR: Steam's display data was not found, so 80 cannot be hidden. Steam has probably changed.");
+        backend.status().then((s) => { logs = s.logs; log("loaded,", active ? "80 Hz mode available, slider locked" : "80 Hz mode not available, nothing changed"); }).catch(() => {});
+    } else console.error("[mini40] Steam's display data was not found, so 80 cannot be hidden. Steam has probably changed.");
     const found = addEventListener("mini40_update", (version) => toaster.toast({ title: "mini40", body: `Version ${version} is available. Update it in the Decky menu.`, logo: icon() }));
     const rebuilt = addEventListener("mini40_module", (state, body) => toaster.toast({ title: "mini40", body, logo: icon(), ...(state === "ready" ? { onClick: restartForModule } : {}) }));
     return {

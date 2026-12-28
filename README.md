@@ -65,7 +65,7 @@ bash mini40/install.sh
 
 Then **restart the device fully**. Keep the brightness low the first time you choose 40.
 
-- Ready-made modules are included for Armada `20261226.942092c` and `20261227.d3b2e6d`. On any other version the installer offers to build one on your device,
+- A ready-made module is included for Armada `20261227.d3b2e6d`. On any other version the installer offers to build one on your device,
   which needs internet and about 2 GB of free space. That took
   about 1 minute on the test device, plus the downloads (the kernel source and, the first time, the build tools).
 - **After an Armada update** the module has to match the new system. mini40 notices this at startup and rebuilds it in the background, see
@@ -93,11 +93,15 @@ new system at the lowest priority, and tells you when to restart. The plugin's p
 - **Rebuild now** on the plugin's page does the same at any time, for example if 40 stops working. It needs no terminal and no password.
 - Modules for the last few Armada versions are kept, so going back to one of them needs no rebuild.
 
+### Logs
+**Logs** on the plugin's page is off by default. When on, mini40 records each screen switch, the startup checks and Android games. Errors,
+updates and the last build are always logged.
+
 ## If something goes wrong
 - **Black screen at 40:** hold the power button until it turns off, then start again. Menus come back at 60 Hz.
 - **40 is missing:** `journalctl -b -u odin2mini-80hz` says why the mode is off, and
   `journalctl -b -u odin2mini-80hz-rebuild` what a rebuild did.
-- **To report a problem:** run `bash mini40/collect-logs.sh` and attach `~/mini40-report.txt`. It replaces your user name, but look
+- **To report a problem:** turn on **Logs** on the plugin's page, make the problem happen again, then run `bash mini40/collect-logs.sh` and attach `~/mini40-report.txt`. It replaces your user name, but look
   through it before you post it. The installer's own log is `~/mini40-install.log`.
 
 The mode turns itself off if the kernel, device, panel, backlight or kernel layout is not exactly what it was built for, or if 3 starts

@@ -23,7 +23,7 @@ WHY="Armada or mini40 was updated."; REDO=
 if [ -e $S/rebuild-requested ]; then rm -f $S/rebuild-requested $TRY.*; WHY="You asked for a rebuild."; fits $D && { REDO=1; MAX=1; }; fi
 if [ -z "$REDO" ] && fits $D; then
     grep -qs "\"ready\".*$BOOT" $ST || rm -f $ST   # "restart to use it" is only true until that restart
-    mkdir -p $KEEP; cp $D/odin2mini_80hz.ko $D/build.env $KEEP/; echo "The module fits this system."; exit 0
+    mkdir -p $KEEP; cp $D/odin2mini_80hz.ko $D/build.env $KEEP/; [ ! -e $S/logs ] || echo "The module fits this system."; exit 0
 fi
 [ -n "$REDO" ] && echo "Rebuilding on request." || echo "The module does not fit this system. Running: $NOW"
 [ -z "$REDO" ] && fits $KEEP && use $KEEP     # built earlier, for example when going back to the previous Armada version
